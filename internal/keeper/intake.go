@@ -163,8 +163,37 @@ func (k *Keeper) EnvManifest(ctx context.Context, sprite string, body []byte) er
 	if err := k.Store.InsertEnvManifest(ctx, ws.ID, m); err != nil {
 		return err
 	}
+	if err := k.uploadManifest(ctx, ws, m); err != nil {
+		k.log.Warn("uploading the environment manifest to Box", "sprite", ws.Name, "err", err)
+	}
 	k.afterManifest(ctx, ws, prev.Manifest, m)
 	return nil
+}
+
+// uploadManifest writes env/manifest-<v>.json to Box (15.2). Rehearsals
+// compare repos against it, and it survives a lost keeper.
+func (k *Keeper) uploadManifest(ctx context.Context, ws store.WatchedSprite, m proto.EnvManifest) error {
+	if k.Box == nil {
+		return nil
+	}
+	cur, err := k.Store.LatestEnvManifest(ctx, ws.ID)
+	if err != nil {
+		return err
+	}
+	folder, err := k.spriteFolderPath(ctx, ws.Name, ws.SpriteID)
+	if err != nil {
+		return err
+	}
+	id, err := k.Box.EnsureFolderPath(ctx, folder+"/env")
+	if err != nil {
+		return err
+	}
+	data, err := json.MarshalIndent(m, "", "  ")
+	if err != nil {
+		return err
+	}
+	_, err = k.Box.Put(ctx, id, fmt.Sprintf("manifest-%06d.json", cur.Version), data)
+	return err
 }
 
 // serviceSpecs reads a Sprite's services, without Understudy's own.

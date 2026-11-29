@@ -201,3 +201,13 @@ func TestStopWatchingRefusesMismatchedConfirmations(t *testing.T) {
 		}
 	}
 }
+
+func TestEnvManifestIsWrittenToBox(t *testing.T) {
+	h := newHarness(t)
+	h.sp.add("mason")
+	h.watched("mason", proto.EnvManifest{Version: 1, Repos: []proto.RepoState{{Path: "/home/sprite/app", Head: "abc123"}}})
+	got := h.bx.children("/Understudy/mason__a04a0001/env")
+	if len(got) != 1 || got[0] != "manifest-000001.json" {
+		t.Fatalf("env folder holds %v", got)
+	}
+}
