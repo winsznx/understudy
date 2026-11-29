@@ -123,6 +123,9 @@ func (k *Keeper) Now() time.Time { return k.now().UTC() }
 // Run starts the keeper's background loops and blocks until ctx ends. It
 // resumes any step-in a restart interrupted (E15).
 func (k *Keeper) Run(ctx context.Context) error {
+	if k.Box != nil {
+		k.Box.Root = k.BoxRoot(ctx)
+	}
 	if err := k.Gateway.Directory().Refresh(ctx, k.Gateway.HTTP, k.Gateway.Base); err != nil {
 		k.log.Warn("connector list failed at startup", "err", err)
 	}

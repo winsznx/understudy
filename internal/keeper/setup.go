@@ -274,8 +274,19 @@ func (k *Keeper) UpdateSettings(ctx context.Context, u view.SettingsUpdate) erro
 		if root == "" || strings.ContainsAny(root, "/\\") {
 			return userErr("bad_root", 400, "The Box folder name can't be empty or contain slashes.")
 		}
-		if err := k.Store.SetSetting(ctx, SettingBoxRoot, root); err != nil {
-			return err
+		if root != k.BoxRoot(ctx) {
+			// Helpers carry their folder in their service env and saves already
+			// live under the old root, so renaming it under them would break
+			// restores and retention.
+			if watched, err := k.Store.ListWatchedSprites(ctx, false); err == nil && len(watched) > 0 {
+				return userErr("root_in_use", 409, "Stop watching every Sprite before changing the Box folder name. Their saves live under the current one.")
+			}
+			if err := k.Store.SetSetting(ctx, SettingBoxRoot, root); err != nil {
+				return err
+			}
+			if k.Box != nil {
+				k.Box.Root = root
+			}
 		}
 	}
 	return nil
