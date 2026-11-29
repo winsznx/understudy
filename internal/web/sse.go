@@ -89,7 +89,8 @@ func writeFlush(w http.ResponseWriter, rc *http.ResponseController, b []byte) bo
 
 // demoFilter passes only cards the keeper marked Demo, with their actions
 // and incident links stripped because the demo board has no buttons, and
-// step-in updates only for a Sprite already seen as a demo card.
+// step-in updates only for a Sprite already seen as a demo card. Timeline
+// entries are owner-only and never pass.
 type demoFilter struct {
 	names map[string]bool
 }

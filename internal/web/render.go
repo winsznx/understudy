@@ -129,13 +129,14 @@ func pageErrorText(msg string) string {
 
 // pageError turns a backend error into the right screen: 404 for a
 // missing thing, "waking up" while the keeper starts, and otherwise the
-// keeper's own sentence.
+// keeper's own sentence. view.ErrStarting gets the "waking up" screen
+// with a 503, so the page reloads itself instead of showing an error.
 func (s *server) pageError(w http.ResponseWriter, r *http.Request, err error) {
 	ue, ok := userError(err)
 	switch {
 	case ok && (ue.Status == http.StatusNotFound || ue.Code == view.ErrNotFound.Code):
 		s.notFound(w, r)
-	case ok && ue.Code == CodeStarting:
+	case ok && ue.Code == view.ErrStarting.Code:
 		w.Header().Set("Retry-After", "2")
 		s.renderMessage(w, r, http.StatusServiceUnavailable, messagePage{Text: textStarting, ReloadAfterMs: 2000})
 	case ok:

@@ -93,6 +93,11 @@ func TestSSEDeliversUpdates(t *testing.T) {
 	if u := readEvent(t, r); u.StepIn == nil || u.StepIn.ID != 42 || len(u.StepIn.Steps) != 11 {
 		t.Fatalf("step-in update: %+v", u)
 	}
+	entry := view.TimelineEntry{At: testNow, Plain: "Woke mason-understudy.", Kind: "stepin"}
+	h.backend.ownerUpdates <- view.Update{Sprite: "mason", Timeline: &entry}
+	if u := readEvent(t, r); u.Sprite != "mason" || u.Timeline == nil || u.Timeline.Plain != entry.Plain || !u.Timeline.At.Equal(testNow) {
+		t.Fatalf("timeline update: %+v", u)
+	}
 
 	// Heartbeat comments keep proxies from closing an idle stream.
 	deadline := time.Now().Add(2 * time.Second)
@@ -134,6 +139,7 @@ func TestDemoSSELeaksNothing(t *testing.T) {
 	h.backend.demoUpdates <- view.Update{Card: &secret, StepIn: &secretStep}
 	h.backend.demoUpdates <- view.Update{Card: &demoUpdate}
 	h.backend.demoUpdates <- view.Update{StepIn: &demoStep}
+	h.backend.demoUpdates <- view.Update{Sprite: "understudy-demo-1", Timeline: &view.TimelineEntry{At: testNow, Plain: "owner-only timeline line"}}
 	close(h.backend.demoUpdates)
 
 	body, err := io.ReadAll(resp.Body)
@@ -141,7 +147,7 @@ func TestDemoSSELeaksNothing(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := string(body)
-	if strings.Contains(out, "secret-sprite") {
+	if strings.Contains(out, "secret-sprite") || strings.Contains(out, "owner-only timeline line") {
 		t.Fatalf("demo stream leaked a non-demo Sprite: %s", out)
 	}
 	if n := strings.Count(out, "event: update"); n != 3 {

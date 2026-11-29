@@ -151,47 +151,25 @@ func (s *server) apiStepInView(w http.ResponseWriter, r *http.Request, _ session
 	writeJSON(w, http.StatusOK, st)
 }
 
-type reportBody struct {
-	ID         int64  `json:"id"`
-	IncidentID int64  `json:"incident_id"`
-	Markdown   string `json:"markdown"`
-	DraftedBy  string `json:"drafted_by"`
-	PostedURL  string `json:"posted_url,omitempty"`
-}
-
 func (s *server) apiReport(w http.ResponseWriter, r *http.Request, _ session) {
 	id, ok := pathID(r)
 	if !ok {
 		writeError(w, http.StatusNotFound, "not_found", textErrNotFound)
 		return
 	}
-	incidentID, ok := s.reports.incident(id)
-	if !ok {
-		writeError(w, http.StatusNotFound, "not_found", textErrNotFound)
-		return
-	}
-	inc, err := s.backend.Incident(r.Context(), incidentID)
+	rep, err := s.backend.Report(r.Context(), id)
 	if err != nil {
 		s.writeBackendError(w, r, err)
 		return
 	}
-	if inc.ReportID != id {
-		writeError(w, http.StatusNotFound, "not_found", textErrNotFound)
-		return
-	}
-	writeJSON(w, http.StatusOK, reportBody{
-		ID:         inc.ReportID,
-		IncidentID: inc.ID,
-		Markdown:   inc.ReportMarkdown,
-		DraftedBy:  inc.DraftedBy,
-		PostedURL:  inc.PostedURL,
-	})
+	writeJSON(w, http.StatusOK, rep)
 }
 
 // apiPostReport is the forum post's two steps on one route. Without a
-// confirm_token it only issues one, which the dialog asks for when it
-// opens; with a token it posts. Posting therefore always needs a second,
-// deliberate request from the same session within five minutes.
+// confirm_token it issues one together with the report's current text,
+// which the dialog shows as the exact words that will be posted; with a
+// token it posts. Posting therefore always needs a second, deliberate
+// request from the same session within five minutes.
 func (s *server) apiPostReport(w http.ResponseWriter, r *http.Request, sess session) {
 	id, ok := pathID(r)
 	if !ok {
@@ -205,10 +183,16 @@ func (s *server) apiPostReport(w http.ResponseWriter, r *http.Request, sess sess
 		return
 	}
 	if req.ConfirmToken == "" {
+		rep, err := s.backend.Report(r.Context(), id)
+		if err != nil {
+			s.writeBackendError(w, r, err)
+			return
+		}
 		writeJSON(w, http.StatusOK, struct {
-			ConfirmToken string `json:"confirm_token"`
-			ExpiresInS   int    `json:"expires_in_s"`
-		}{s.confirms.issue(id, sess.key), int(confirmTTL.Seconds())})
+			ConfirmToken string      `json:"confirm_token"`
+			ExpiresInS   int         `json:"expires_in_s"`
+			Report       view.Report `json:"report"`
+		}{s.confirms.issue(id, sess.key), int(confirmTTL.Seconds()), rep})
 		return
 	}
 	if !s.confirms.redeem(req.ConfirmToken, id, sess.key) {

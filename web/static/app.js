@@ -441,32 +441,32 @@
     return true;
   }
 
+  // timelineItem matches the server's timeline markup: local time, with
+  // UTC in the title.
+  function timelineItem(entry) {
+    var li = document.createElement("li");
+    var t = document.createElement("span");
+    t.className = "tl-time";
+    t.appendChild(timeEl(entry.at, "time"));
+    var p = document.createElement("span");
+    p.className = "tl-text";
+    p.textContent = entry.plain;
+    li.appendChild(t);
+    li.appendChild(p);
+    return li;
+  }
+
   function initDetail(detail) {
     var name = detail.getAttribute("data-detail");
     var head = $(detail, "[data-card]");
     var timeline = field(detail, "timeline");
     var timelineEmpty = field(detail, "timeline-empty");
-    var lastState = head ? head.getAttribute("data-state") : "";
 
     connect(detail.getAttribute("data-events"), function (u) {
-      if (u.card && u.card.name === name && head) {
-        fillCard(head, u.card);
-        // A state change is an event on the live timeline; a refreshed
-        // "saved 12 s ago" isn't.
-        if (u.card.state !== lastState && timeline) {
-          lastState = u.card.state;
-          var li = document.createElement("li");
-          var t = document.createElement("span");
-          t.className = "tl-time";
-          t.appendChild(timeEl(u.card.updated || new Date().toISOString(), "time"));
-          var p = document.createElement("span");
-          p.className = "tl-text";
-          p.textContent = u.card.status;
-          li.appendChild(t);
-          li.appendChild(p);
-          timeline.insertBefore(li, timeline.firstChild);
-          setHidden(timelineEmpty, true);
-        }
+      if (u.card && u.card.name === name && head) fillCard(head, u.card);
+      if (u.timeline && u.sprite === name && timeline) {
+        timeline.insertBefore(timelineItem(u.timeline), timeline.firstChild);
+        setHidden(timelineEmpty, true);
       }
       if (u.step_in && u.step_in.old === name) {
         var section = $(document, '[data-stepin="' + u.step_in.id + '"]');
@@ -720,8 +720,11 @@
       formResult(form, "", false);
       openDialog(dialog);
       // The confirm token is issued when the dialog opens, so a post always
-      // needs this second, deliberate click (PRD 18.1).
+      // needs this second, deliberate click (PRD 18.1). The preview shows
+      // the report as the keeper holds it now, the exact text to be posted.
       api("POST", "/api/v1/reports/" + button.getAttribute("data-report") + "/post", {}).then(function (r) {
+        var preview = $(form, ".preview");
+        if (preview && r.report) preview.textContent = r.report.markdown;
         form.setAttribute("data-token", r.confirm_token);
         submit.disabled = false;
       }).catch(function (err) {

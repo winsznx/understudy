@@ -66,11 +66,6 @@ const (
 	roleDiscourse = "discourse"
 )
 
-// CodeStarting is the view.UserError code a Backend returns while the
-// keeper is still opening its database; pages answer with the "waking up"
-// screen and a 503 instead of an error.
-const CodeStarting = "starting"
-
 type server struct {
 	backend view.Backend
 	helper  view.Helper
@@ -92,7 +87,6 @@ type server struct {
 	beatLimit *limiter
 
 	confirms *confirmStore
-	reports  *reportIndex
 
 	boardWait time.Duration
 	heartbeat time.Duration
@@ -143,7 +137,6 @@ func newServer(cfg Config) (*server, error) {
 		apiLimit:  newLimiter(120, time.Minute, now),
 		beatLimit: newLimiter(1, 2*time.Second, now),
 		confirms:  newConfirmStore(now),
-		reports:   newReportIndex(),
 		boardWait: boardWait,
 		heartbeat: sseHeartbeat,
 	}

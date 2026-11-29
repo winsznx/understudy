@@ -361,7 +361,7 @@ func TestDetailScreens(t *testing.T) {
 		{
 			name: "keeper starting",
 			setup: func(h *harness) {
-				h.backend.detailErr = &view.UserError{Code: CodeStarting, Message: "starting", Status: 503}
+				h.backend.detailErr = view.ErrStarting
 			},
 			path:   "/sprites/mason",
 			status: http.StatusServiceUnavailable,
@@ -457,14 +457,13 @@ func TestIncidentScreens(t *testing.T) {
 	})
 
 	h := newHarness(t)
-	withIncident(nil)(h)
-	if w := h.get("/api/v1/reports/5", withSession()); w.Code != http.StatusNotFound {
-		t.Fatalf("report before its incident was seen: %d", w.Code)
-	}
-	h.get("/incidents/7", withSession())
+	h.backend.reports[5] = view.Report{ID: 5, StepInID: 42, Markdown: "# mason froze", DraftedBy: "ollama"}
 	w := h.get("/api/v1/reports/5", withSession())
-	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"incident_id":7`) {
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"stepin_id":42`) || !strings.Contains(w.Body.String(), `"markdown":"# mason froze"`) {
 		t.Fatalf("report: %d %s", w.Code, w.Body)
+	}
+	if w := h.get("/api/v1/reports/6", withSession()); w.Code != http.StatusNotFound {
+		t.Fatalf("unknown report: %d", w.Code)
 	}
 }
 

@@ -158,7 +158,6 @@ func (s *server) incidentPage(w http.ResponseWriter, r *http.Request, sess sessi
 		s.pageError(w, r, err)
 		return
 	}
-	s.reports.remember(inc.ReportID, inc.ID)
 	reportHTML, err := renderMarkdown(s.markdown, s.policy, inc.ReportMarkdown)
 	if err != nil {
 		s.pageError(w, r, err)

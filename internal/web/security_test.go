@@ -379,7 +379,11 @@ func TestHealthz(t *testing.T) {
 func TestPostReportNeedsConfirmToken(t *testing.T) {
 	h := newHarness(t)
 	h.backend.postURL = "https://community.fly.io/t/understudy/99"
-	h.backend.incidents[7] = view.Incident{ID: 7, Old: "mason", New: "mason-understudy", ReportID: 5, ReportMarkdown: "# Report", ForumConnected: true}
+	h.backend.reports[5] = view.Report{ID: 5, StepInID: 42, Markdown: "# mason froze\n\nExact text to post.", DraftedBy: "ollama"}
+
+	if w := h.do("POST", "/api/v1/reports/6/post", jsonBody(`{}`), owner()...); w.Code != http.StatusNotFound {
+		t.Fatalf("token issued for an unknown report: %d", w.Code)
+	}
 
 	w := h.do("POST", "/api/v1/reports/5/post", jsonBody(`{"confirm_token":"made-up"}`), owner()...)
 	if w.Code != http.StatusConflict || len(h.backend.posted) != 0 {
@@ -388,10 +392,14 @@ func TestPostReportNeedsConfirmToken(t *testing.T) {
 
 	w = h.do("POST", "/api/v1/reports/5/post", jsonBody(`{}`), owner()...)
 	var issued struct {
-		ConfirmToken string `json:"confirm_token"`
+		ConfirmToken string      `json:"confirm_token"`
+		Report       view.Report `json:"report"`
 	}
 	if err := json.Unmarshal(w.Body.Bytes(), &issued); err != nil || issued.ConfirmToken == "" || len(h.backend.posted) != 0 {
 		t.Fatalf("issue: %d %s, posted %v", w.Code, w.Body, h.backend.posted)
+	}
+	if issued.Report.Markdown != h.backend.reports[5].Markdown {
+		t.Fatalf("dialog text %q isn't the report the keeper holds", issued.Report.Markdown)
 	}
 
 	other := h.do("POST", "/api/v1/reports/6/post", jsonBody(`{"confirm_token":"`+issued.ConfirmToken+`"}`), owner()...)

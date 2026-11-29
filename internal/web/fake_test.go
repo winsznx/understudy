@@ -48,6 +48,7 @@ type fakeBackend struct {
 	demo       view.Board
 	details    map[string]view.Detail
 	incidents  map[int64]view.Incident
+	reports    map[int64]view.Report
 	stepins    map[int64]view.StepIn
 	rehearsals map[int64]view.Rehearsal
 	setup      view.Setup
@@ -76,6 +77,7 @@ func newFakeBackend() *fakeBackend {
 	return &fakeBackend{
 		details:      map[string]view.Detail{},
 		incidents:    map[int64]view.Incident{},
+		reports:      map[int64]view.Report{},
 		stepins:      map[int64]view.StepIn{},
 		rehearsals:   map[int64]view.Rehearsal{},
 		setup:        allGoodSetup(),
@@ -117,6 +119,14 @@ func (f *fakeBackend) Incident(_ context.Context, id int64) (view.Incident, erro
 		return view.Incident{}, view.ErrNotFound
 	}
 	return inc, nil
+}
+
+func (f *fakeBackend) Report(_ context.Context, id int64) (view.Report, error) {
+	r, ok := f.reports[id]
+	if !ok {
+		return view.Report{}, view.ErrNotFound
+	}
+	return r, nil
 }
 
 func (f *fakeBackend) StepInView(_ context.Context, id int64) (view.StepIn, error) {
