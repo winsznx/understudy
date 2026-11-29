@@ -1,0 +1,22 @@
+# Planning, research and private notes (never public)
+internal/
+PRD*.md
+RESEARCH_NOTES.md
+SPONSOR_BEHAVIOUR.md
+notes/
+*.local.*
+
+# Secrets
+.env
+*.pem
+
+# Build output and media
+/dist/
+*.mp4
+*.mov
+*.webm
+
+# Test tooling
+test/e2e/node_modules/
+test/e2e/test-results/
+test/e2e/playwright-report/
