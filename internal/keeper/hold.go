@@ -121,10 +121,3 @@ func (h *holder) release(ctx context.Context) {
 	h.held = false
 	h.mu.Unlock()
 }
-
-// busy reports whether any work holds the keeper.
-func (h *holder) busy() bool {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	return len(h.work) > 0
-}

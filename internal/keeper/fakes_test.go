@@ -196,7 +196,7 @@ func (f *fakeSprites) sprite(w http.ResponseWriter, r *http.Request, s *fakeSpri
 	switch rest[0] {
 	case "exec":
 		if s.Frozen {
-			http.Error(w, "timeout waiting for sprite", 502)
+			http.Error(w, "timeout waiting for sprite", http.StatusBadGateway)
 			return
 		}
 		out, code := f.exec(s, r.URL.Query()["cmd"])
@@ -236,7 +236,7 @@ func (f *fakeSprites) sprite(w http.ResponseWriter, r *http.Request, s *fakeSpri
 		_, _ = io.WriteString(w, `{"type":"complete"}`+"\n")
 	case "checkpoint":
 		if s.Frozen {
-			http.Error(w, "sprite isn't responding", 503)
+			http.Error(w, "sprite isn't responding", http.StatusServiceUnavailable)
 			return
 		}
 		var body struct {

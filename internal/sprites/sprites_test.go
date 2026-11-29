@@ -350,7 +350,7 @@ func TestPoliciesAndUsage(t *testing.T) {
 			if string(b) != `{"rules":[{"action":"allow","domain":"go.dev"}]}` {
 				t.Errorf("network body %s", b)
 			}
-			io.WriteString(w, string(b))
+			w.Write(b)
 		case "POST /v1/sprites/demo/policy/resources":
 			if string(b) != `{"memory":{"limit_mb":512}}` {
 				t.Errorf("resources body %s", b)

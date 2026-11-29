@@ -233,7 +233,7 @@ func (r *restorer) locate(name string) (string, loc, error) {
 		p = "/" + p
 	}
 	if slices.Contains(strings.Split(p, "/"), "..") {
-		return "", loc{}, fmt.Errorf("%w: %q contains ..", ErrUnsafePath, name)
+		return "", loc{}, fmt.Errorf("%w: %q has a .. element", ErrUnsafePath, name)
 	}
 	p = path.Clean(p)
 	for i, m := range r.roots {

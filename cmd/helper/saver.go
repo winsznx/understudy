@@ -34,8 +34,6 @@ type saver struct {
 	mu          sync.Mutex
 	prev        *saveset.Index
 	index       proto.SaveIndex
-	indexDirty  bool
-	baseAt      time.Time
 	awakeSince  time.Duration
 	lastSave    *time.Time
 	progress    *proto.SaveProgress
@@ -316,7 +314,6 @@ type uploader struct {
 	ctx   context.Context
 	kind  proto.SaveKind
 	files int
-	done  int
 }
 
 func (u *uploader) UploadPart(ctx context.Context, name string, data []byte, sum string) (string, error) {

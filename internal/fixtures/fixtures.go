@@ -24,9 +24,8 @@ const LoginToken = "e2e"
 var Now = time.Date(2026, 11, 28, 14, 2, 23, 0, time.UTC)
 
 type sprite struct {
-	card   view.Card
-	facts  copy.Facts
-	detail func() view.Detail
+	card  view.Card
+	facts copy.Facts
 }
 
 // Backend implements view.Backend, view.Helper and view.Auth.

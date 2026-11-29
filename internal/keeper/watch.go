@@ -203,7 +203,7 @@ func linuxArch(uname string) (string, error) {
 	case "aarch64", "arm64":
 		return "arm64", nil
 	}
-	return "", fmt.Errorf("Understudy has no helper build for the architecture %q", strings.TrimSpace(uname))
+	return "", fmt.Errorf("there is no helper build for the architecture %q", strings.TrimSpace(uname))
 }
 
 func (k *Keeper) remoteSHA(ctx context.Context, sprite, path string) (string, error) {

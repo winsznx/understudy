@@ -99,7 +99,7 @@ func (k *Keeper) housekeep(ctx context.Context) {
 // never part of it, so a backup can't be used to forge heartbeats.
 func (k *Keeper) backupKeeper(ctx context.Context) error {
 	if k.Box == nil {
-		return errors.New("Box isn't connected")
+		return errors.New("the Box connector isn't set up")
 	}
 	if err := k.requiredReady(gateway.RoleBox); err != nil {
 		return err
