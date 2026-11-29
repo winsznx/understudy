@@ -1,5 +1,9 @@
-# Planning, research and private notes (never public)
-internal/
+# Planning, research and private notes (never public). internal/ also holds
+# the Go packages, so only the planning files in it are ignored.
+/internal/*.md
+/internal/*.txt
+/internal/research/
+/internal/notes/
 PRD*.md
 RESEARCH_NOTES.md
 SPONSOR_BEHAVIOUR.md
