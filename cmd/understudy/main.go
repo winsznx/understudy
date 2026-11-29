@@ -4,6 +4,7 @@
 //	understudy status           one line per watched Sprite
 //	understudy watch <name>     watch a Sprite (same flow as the board)
 //	understudy step-in <name>   move a Sprite to its standby now
+//	understudy pushover-user    save your Pushover user key (read from stdin)
 //	understudy restore-keeper   restore the newest keeper backup from Box
 //	understudy url-public       make this keeper's URL public (install step)
 //	understudy version
@@ -47,7 +48,7 @@ func main() {
 }
 
 func usage(w io.Writer) {
-	fmt.Fprintln(w, "usage: understudy login | status | watch <name> | step-in <name> | restore-keeper | url-public | version")
+	fmt.Fprintln(w, "usage: understudy login | status | watch <name> | step-in <name> | pushover-user < key | restore-keeper | url-public | version")
 }
 
 func run(ctx context.Context, args []string, stdin io.Reader, out io.Writer) error {
@@ -82,6 +83,8 @@ func run(ctx context.Context, args []string, stdin io.Reader, out io.Writer) err
 		return watch(ctx, ctl, args[1:], out)
 	case "step-in":
 		return stepIn(ctx, ctl, args[1:], stdin, out)
+	case "pushover-user":
+		return pushoverUser(ctx, ctl, stdin, out)
 	case "restore-keeper":
 		return restoreKeeper(ctx, cfg, out)
 	case "url-public":
@@ -178,6 +181,21 @@ func stepIn(ctx context.Context, ctl *control.Client, args []string, stdin io.Re
 		case <-time.After(2 * time.Second):
 		}
 	}
+}
+
+// pushoverUser reads the owner's Pushover user key from stdin, so it never
+// sits in shell history or the process list, and saves it in Settings.
+func pushoverUser(ctx context.Context, ctl *control.Client, stdin io.Reader, out io.Writer) error {
+	line, err := bufio.NewReader(stdin).ReadString('\n')
+	if err != nil && line == "" {
+		return errors.New("pipe the Pushover user key on stdin")
+	}
+	key := strings.TrimSpace(line)
+	if err := ctl.Do(ctx, "PATCH", "/settings", view.SettingsUpdate{PushoverKey: &key}, nil); err != nil {
+		return err
+	}
+	fmt.Fprintln(out, "Saved your Pushover user key.")
+	return nil
 }
 
 func deps(ctx context.Context, cfg config.Config) (keeper.Deps, error) {

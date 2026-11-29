@@ -10,7 +10,7 @@ import (
 	"github.com/winsznx/understudy/internal/view"
 )
 
-type fake struct{ watched string }
+type fake struct{ watched, pushover string }
 
 func (f *fake) Board(context.Context) (view.Board, error) {
 	return view.Board{Cards: []view.Card{{Name: "mason", Status: "mason: saved 12 s ago · disk writes 4 ms · standby asleep."}}}, nil
@@ -26,6 +26,12 @@ func (f *fake) StepInView(context.Context, int64) (view.StepIn, error) {
 	return view.StepIn{ID: 9}, nil
 }
 func (f *fake) LoginURL(context.Context) (string, error) { return "https://k/auth/login?t=x", nil }
+func (f *fake) UpdateSettings(_ context.Context, u view.SettingsUpdate) error {
+	if u.PushoverKey != nil {
+		f.pushover = *u.PushoverKey
+	}
+	return nil
+}
 
 func TestSocketRoundTrip(t *testing.T) {
 	dir, err := os.MkdirTemp("", "ctl")
@@ -58,6 +64,10 @@ func TestSocketRoundTrip(t *testing.T) {
 	err = c.Do(ctx, "POST", "/step-in", map[string]string{"Name": "mason", "Confirm": "nope"}, nil)
 	if err == nil || err.Error() != "Type the Sprite's name to confirm." {
 		t.Fatalf("step-in mismatch: %v", err)
+	}
+	key := "u123456789012345678901234567890"
+	if err := c.Do(ctx, "PATCH", "/settings", view.SettingsUpdate{PushoverKey: &key}, nil); err != nil || f.pushover != key {
+		t.Fatalf("settings: %v", err)
 	}
 	var out map[string]int64
 	if err := c.Do(ctx, "POST", "/step-in", map[string]string{"Name": "mason", "Confirm": "mason"}, &out); err != nil || out["id"] != 9 {

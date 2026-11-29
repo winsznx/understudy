@@ -18,7 +18,7 @@ command -v jq >/dev/null || { echo "jq not found" >&2; exit 1; }
 
 value() {
   # Last assignment wins, as in a shell. Quotes around the value are removed.
-  sed -n "s/^$1=//p" .env | tail -1 | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/"
+  sed -n "s/^$1=//p" .env | tail -1 | tr -d '[:space:]' | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/"
 }
 
 api() {
