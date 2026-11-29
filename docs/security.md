@@ -80,6 +80,13 @@ Sprite's settings. The board warns you when you do.
 expires after 10 minutes, and only its SHA-256 hash is stored. The session
 cookie is `HttpOnly; Secure; SameSite=Strict` with a 12-hour sliding expiry.
 
+Each helper's HMAC key travels in its Sprite Service's environment, and the
+platform shows a service's environment to anyone who can run commands in
+that Sprite or read its services (checked 2026-11-29). That's the same
+people who can already read the Sprite's files. A step-in strips
+Understudy's variables from every service it recreates, and
+`restore-keeper` gives every helper a new key.
+
 The keeper's master key (32 random bytes, mode 0600) encrypts each watched
 Sprite's HMAC key in the keeper's database. It never leaves the keeper, so a
 keeper backup in Box can't be used to forge heartbeats. `restore-keeper` issues

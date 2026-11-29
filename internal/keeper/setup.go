@@ -21,6 +21,10 @@ import (
 	"github.com/winsznx/understudy/internal/view"
 )
 
+// connectorsDashboard is where connectors are created when the gateway
+// list offers no setup_url.
+const connectorsDashboard = "https://sprites.dev"
+
 type connectorInfo struct {
 	name, usedFor string
 	optional      bool
@@ -124,6 +128,10 @@ func (k *Keeper) Setup(ctx context.Context, recheck bool) (view.Setup, error) {
 		}
 		if !ok || !c.Connected {
 			row.State, row.Message, row.SetupURL = view.ConnMissing, missingSentence(role), c.SetupURL
+			if row.SetupURL == "" {
+				// The live list gives no setup_url for available providers.
+				row.SetupURL = connectorsDashboard
+			}
 			if info.optional {
 				row.State = view.ConnOptionalOff
 			}
