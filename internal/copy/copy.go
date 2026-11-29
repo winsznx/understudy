@@ -25,22 +25,22 @@ type Facts struct {
 	PackagesDone          int
 	PackagesTotal         int
 
-	LastSaveAt      time.Time
-	LastGoodSaveAt  time.Time
-	LateFor         time.Duration
-	WriteLatency    time.Duration
-	CPUPct          float64
-	PFrozen         float64
-	FrozeAt         time.Time
-	SaveLeadBefore  time.Duration
-	Error           string
-	Differences     int
-	ResetAt         time.Time
-	StepName        string
-	SaveSeq         int64
-	Attempt, Of     int
-	LastAppliedSeq  int64
-	LogTail         string
+	LastSaveAt     time.Time
+	LastGoodSaveAt time.Time
+	LateFor        time.Duration
+	WriteLatency   time.Duration
+	CPUPct         float64
+	PFrozen        float64
+	FrozeAt        time.Time
+	SaveLeadBefore time.Duration
+	Error          string
+	Differences    int
+	ResetAt        time.Time
+	StepName       string
+	SaveSeq        int64
+	Attempt, Of    int
+	LastAppliedSeq int64
+	LogTail        string
 }
 
 func (f Facts) clock(t time.Time) string {
