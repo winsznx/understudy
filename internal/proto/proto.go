@@ -47,6 +47,9 @@ type Heartbeat struct {
 	StorageDriver  string     `json:"storage_driver"`
 	BootID         string     `json:"boot_id"`
 	Alarm          *Alarm     `json:"alarm"`
+	// WatchScanMode is set when inotify ran out of watches and some folders
+	// are rescanned every 60 s instead (E21).
+	WatchScanMode bool `json:"watch_scan_mode,omitempty"`
 }
 
 // AlarmValue returns the alarm or AlarmNone when the field is null.
