@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -1094,5 +1095,30 @@ func TestMigrationTwoKeepsHeartbeatsFromSchemaOne(t *testing.T) {
 	hbs, err := s.RecentHeartbeats(ctx, 1, 10)
 	if err != nil || len(hbs) != 1 || hbs[0].BootID != "5f0c" || hbs[0].Seq != 4182 {
 		t.Fatalf("heartbeats after migration: %+v, %v", hbs, err)
+	}
+}
+
+func TestArchiveNameFreesARetiredName(t *testing.T) {
+	ctx := context.Background()
+	s, _ := openTest(t)
+	ws, err := s.Watch(ctx, NewWatchedSprite{Name: "mason", SpriteID: "sprite-1", Org: "o", HMACKeyEnc: []byte{1}, SaveIntervalS: 30, Rehearse: RehearseManual})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ArchiveName(ctx, ws.ID); err == nil {
+		t.Fatal("archived a Sprite that is still watched")
+	}
+	if err := s.Retire(ctx, ws.ID, 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ArchiveName(ctx, ws.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Watch(ctx, NewWatchedSprite{Name: "mason", SpriteID: "sprite-2", Org: "o", HMACKeyEnc: []byte{1}, SaveIntervalS: 30, Rehearse: RehearseManual}); err != nil {
+		t.Fatalf("re-watch: %v", err)
+	}
+	old, err := s.WatchedSprite(ctx, ws.ID)
+	if err != nil || old.Name != fmt.Sprintf("mason~%d", ws.ID) {
+		t.Fatalf("old row %+v %v", old, err)
 	}
 }

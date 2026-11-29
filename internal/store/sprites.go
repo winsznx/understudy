@@ -400,6 +400,17 @@ func (s *Store) Retire(ctx context.Context, id, replacedBy int64) error {
 	return nil
 }
 
+// ArchiveName frees a retired Sprite's name for a new watch by renaming the
+// row to <name>~<id>. History stays linked by ID, and the name column keeps
+// its UNIQUE constraint.
+func (s *Store) ArchiveName(ctx context.Context, id int64) error {
+	res, err := s.db.ExecContext(ctx, `UPDATE watched_sprite SET name = name || '~' || id WHERE id = ? AND state = 'retired' AND instr(name, '~') = 0`, id)
+	if err != nil {
+		return fmt.Errorf("archive sprite %d: %w", id, err)
+	}
+	return expectOne(res, fmt.Sprintf("retired sprite %d", id))
+}
+
 // DeleteWatchedSprite removes a Sprite that has no history yet, such as one
 // whose setup failed before the first heartbeat. Anything with heartbeats,
 // saves or decisions is retired instead; the foreign keys refuse the delete.

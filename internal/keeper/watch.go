@@ -423,8 +423,16 @@ func (k *Keeper) watchSprite(ctx context.Context, name string, opts watchOptions
 	}
 	if known {
 		switch existing.State {
-		case store.StateRetired, store.StateMoved:
-			return existing, userErr("watched_before", 409, fmt.Sprintf("%s was watched before and Understudy keeps that history, so it can't watch the same name again.", name))
+		case store.StateRetired:
+			if k.recentlyMoved(ctx, existing) {
+				return existing, userErr("watched_before", 409, fmt.Sprintf("%s stepped in to another Sprite less than a week ago, so its incident is still on the board. Watch the new Sprite instead.", name))
+			}
+			if err := k.Store.ArchiveName(ctx, existing.ID); err != nil {
+				return existing, err
+			}
+			existing, known = store.WatchedSprite{}, false
+		case store.StateMoved:
+			return existing, userErr("watched_before", 409, fmt.Sprintf("%s stepped in to another Sprite less than a week ago, so its incident is still on the board. Watch the new Sprite instead.", name))
 		case store.StateSteppingIn:
 			return existing, userErr("already_running", 409, copy.AlreadyRunning(name))
 		}
