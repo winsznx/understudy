@@ -192,7 +192,12 @@ func TestStopWatchingRefusesMismatchedConfirmations(t *testing.T) {
 		t.Errorf("helper service still runs the helper: %+v", svc)
 	}
 	notes := h.events(ws, "stop")
-	if len(notes) != 2 || !strings.Contains(notes[1].Plain, "sprite config update --clear-labels") {
+	if len(notes) != 1 {
 		t.Errorf("stop notes %+v", notes)
+	}
+	for _, l := range h.sp.get("mason").Labels {
+		if l == proto.LabelWatched {
+			t.Error("understudy-watched is still on mason")
+		}
 	}
 }

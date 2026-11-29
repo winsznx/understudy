@@ -676,12 +676,17 @@ func (k *Keeper) StopWatching(ctx context.Context, name string, req view.StopReq
 		k.event(ctx, ws, "stop", fmt.Sprintf("Stopped Understudy's helper on %s. The API Understudy uses can't delete a service, so an idle placeholder named understudy is left; remove it with `sprite exec -s %s -- sprite-env services delete understudy`.", ws.Name, ws.Name), nil)
 	}
 	if s, err := k.Sprites.Get(ctx, ws.Name); err == nil && s.HasLabel(proto.LabelWatched) {
+		if _, err := k.Sprites.RemoveLabels(ctx, ws.Name, proto.LabelWatched); err != nil {
+			k.log.Warn("removing the watched label", "sprite", ws.Name, "err", err)
+		}
+	}
+	if s, err := k.Sprites.Get(ctx, ws.Name); err == nil && s.HasLabel(proto.LabelWatched) {
 		cmd := "sprite config update --clear-labels"
 		for _, l := range withLabels(s.Labels, []string{proto.LabelWatched}) {
 			cmd += " --label " + l
 		}
 		cmd += " " + ws.Name
-		k.event(ctx, ws, "stop", fmt.Sprintf("The Sprites API only adds labels, so %s still has the label understudy-watched. To remove it, run `%s`.", ws.Name, cmd), nil)
+		k.event(ctx, ws, "stop", fmt.Sprintf("The Sprites API didn't remove the label understudy-watched from %s. To remove it, run `%s`.", ws.Name, cmd), nil)
 	}
 
 	var deleteErr error

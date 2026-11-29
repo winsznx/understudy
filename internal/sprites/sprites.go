@@ -225,6 +225,7 @@ type UpdateRequest struct {
 type updateBody struct {
 	URLSettings *URLSettingsRequest `json:"url_settings,omitempty"`
 	Labels      []string            `json:"labels,omitempty"`
+	ClearLabels bool                `json:"clear_labels,omitempty"`
 }
 
 // Update sends PUT /v1/sprites/{name}. When labels are given it first reads
@@ -262,6 +263,42 @@ func (c *Client) Update(ctx context.Context, name string, req UpdateRequest) (*S
 // AddLabels adds labels to a Sprite, keeping the ones it has.
 func (c *Client) AddLabels(ctx context.Context, name string, labels ...string) (*Sprite, error) {
 	return c.Update(ctx, name, UpdateRequest{Labels: labels})
+}
+
+// RemoveLabels drops labels from a Sprite and keeps the rest. It sends the
+// remaining set with clear_labels, the field sprites-go uses for
+// `sprite config update --clear-labels` (V-5). Callers should re-read the
+// Sprite: if the platform ignored clear_labels, the labels are still there.
+func (c *Client) RemoveLabels(ctx context.Context, name string, remove ...string) (*Sprite, error) {
+	cur, err := c.Get(ctx, name)
+	if err != nil {
+		return nil, err
+	}
+	drop := map[string]bool{}
+	for _, l := range remove {
+		drop[l] = true
+	}
+	keep := []string{}
+	for _, l := range cur.Labels {
+		if !drop[l] {
+			keep = append(keep, l)
+		}
+	}
+	body := updateBody{Labels: keep, ClearLabels: true}
+	if cur.URLSettings != nil && cur.URLSettings.Auth != "" {
+		body.URLSettings = &URLSettingsRequest{Auth: cur.URLSettings.Auth}
+	}
+	resp, err := c.sendJSON(ctx, http.MethodPut, spritePath(name), body, 0)
+	if err != nil {
+		return nil, err
+	}
+	var s Sprite
+	if len(strings.TrimSpace(string(resp.Body))) > 0 {
+		if err := json.Unmarshal(resp.Body, &s); err != nil {
+			return nil, decodeErr("PUT", spritePath(name), resp.Body, err)
+		}
+	}
+	return &s, nil
 }
 
 // SetURLAuth sets the Sprite's URL auth mode.

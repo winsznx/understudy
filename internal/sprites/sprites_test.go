@@ -380,3 +380,23 @@ func TestPoliciesAndUsage(t *testing.T) {
 		t.Fatalf("usage %+v %v", u, err)
 	}
 }
+
+func TestRemoveLabelsSendsClearLabels(t *testing.T) {
+	var got map[string]any
+	c, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			io.WriteString(w, `{"id":"sprite-1","name":"mason","organization":"o","url":"u","status":"running","created_at":"2026-11-28T00:00:00Z","updated_at":"2026-11-28T00:00:00Z","labels":["team","understudy-watched","understudy-box"],"url_settings":{"auth":"sprite"}}`)
+		case http.MethodPut:
+			_ = json.NewDecoder(r.Body).Decode(&got)
+			io.WriteString(w, `{}`)
+		}
+	})
+	if _, err := c.RemoveLabels(context.Background(), "mason", "understudy-watched"); err != nil {
+		t.Fatal(err)
+	}
+	labels, _ := got["labels"].([]any)
+	if got["clear_labels"] != true || len(labels) != 2 || labels[0] != "team" || labels[1] != "understudy-box" {
+		t.Fatalf("body %v", got)
+	}
+}
