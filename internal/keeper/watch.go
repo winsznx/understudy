@@ -755,7 +755,9 @@ func (k *Keeper) deleteSaves(ctx context.Context, ws store.WatchedSprite) (int, 
 	}
 	n := 0
 	for _, item := range items {
-		if err := k.Box.Delete(ctx, item.Type, item.ID, savesPath+"/"+item.Name); err != nil {
+		if err := k.Box.Delete(ctx, item.Type, item.ID, savesPath+"/"+item.Name); errors.Is(err, box.ErrUnsupported) {
+			return n, fmt.Errorf("the Box connector can't delete files; delete %s in Box yourself", savesPath)
+		} else if err != nil {
 			return n, err
 		}
 		n++

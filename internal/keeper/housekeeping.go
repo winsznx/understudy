@@ -136,7 +136,34 @@ func isBackupName(name string) bool {
 	return strings.HasPrefix(name, backupPrefix) && strings.HasSuffix(name, backupSuffix)
 }
 
+// errBoxNoDelete stops a prune without failing housekeeping.
+var errBoxNoDelete = errors.New("box connector refuses deletes")
+
+// settingBoxNoDelete records that the Box connector refused a delete, so
+// retention stops trying every hour.
+const settingBoxNoDelete = "box_delete_unsupported"
+
+// boxCantDelete notes, once, that old saves and backups stay in Box. The
+// connector forwards no delete, rename, move or trash call, so the owner
+// frees space in Box themselves.
+func (k *Keeper) boxCantDelete(ctx context.Context) {
+	if k.setting(ctx, settingBoxNoDelete, "") != "" {
+		return
+	}
+	_ = k.Store.SetSetting(ctx, settingBoxNoDelete, k.Now().Format(time.RFC3339))
+	all, err := k.Store.ListWatchedSprites(ctx, false)
+	if err != nil {
+		return
+	}
+	for _, ws := range all {
+		k.event(ctx, ws, "retention", fmt.Sprintf("Box's connector can't delete files, so Understudy keeps every save of %s. To free space, delete old base-… folders under /%s in Box yourself, keeping the newest one.", ws.Name, k.BoxRoot(ctx)), nil)
+	}
+}
+
 func (k *Keeper) pruneBackups(ctx context.Context, folder, folderID string) error {
+	if k.setting(ctx, settingBoxNoDelete, "") != "" {
+		return nil
+	}
 	items, err := k.Box.ListFolder(ctx, folderID)
 	if err != nil {
 		return err
@@ -150,7 +177,10 @@ func (k *Keeper) pruneBackups(ctx context.Context, folder, folderID string) erro
 	// The UTC timestamp in the name sorts in time order.
 	sort.Slice(backups, func(i, j int) bool { return backups[i].Name > backups[j].Name })
 	for _, it := range backups[min(len(backups), keepBackups):] {
-		if err := k.Box.Delete(ctx, box.TypeFile, it.ID, folder+"/"+it.Name); err != nil && gateway.StatusOf(err) != http.StatusNotFound {
+		if err := k.Box.Delete(ctx, box.TypeFile, it.ID, folder+"/"+it.Name); errors.Is(err, box.ErrUnsupported) {
+			k.boxCantDelete(ctx)
+			return nil
+		} else if err != nil && gateway.StatusOf(err) != http.StatusNotFound {
 			return err
 		}
 	}
@@ -161,6 +191,9 @@ func (k *Keeper) pruneBackups(ctx context.Context, folder, folderID string) erro
 // marks only the saves whose every part is gone as pruned. Everything else
 // in Box is left alone.
 func (k *Keeper) pruneSaves(ctx context.Context, ws store.WatchedSprite) (int, error) {
+	if k.setting(ctx, settingBoxNoDelete, "") != "" {
+		return 0, nil
+	}
 	saves, err := k.Store.RetentionSaves(ctx, ws.ID)
 	if err != nil {
 		return 0, err
@@ -181,7 +214,9 @@ func (k *Keeper) pruneSaves(ctx context.Context, ws store.WatchedSprite) (int, e
 		if err != nil {
 			continue
 		}
-		if err := k.deleteSaveParts(ctx, savesDir, sv); err != nil {
+		if err := k.deleteSaveParts(ctx, savesDir, sv); errors.Is(err, errBoxNoDelete) {
+			break
+		} else if err != nil {
 			if firstErr == nil {
 				firstErr = err
 			}
@@ -216,7 +251,10 @@ func (k *Keeper) deleteSaveParts(ctx context.Context, savesDir string, sv store.
 			}
 			id = it.ID
 		}
-		if err := k.Box.Delete(ctx, box.TypeFile, id, full); err != nil && gateway.StatusOf(err) != http.StatusNotFound {
+		if err := k.Box.Delete(ctx, box.TypeFile, id, full); errors.Is(err, box.ErrUnsupported) {
+			k.boxCantDelete(ctx)
+			return errBoxNoDelete
+		} else if err != nil && gateway.StatusOf(err) != http.StatusNotFound {
 			return err
 		}
 		if d := path.Dir(p.Name); d != "." {
@@ -232,7 +270,10 @@ func (k *Keeper) deleteSaveParts(ctx context.Context, savesDir string, sv store.
 		if err != nil {
 			return err
 		}
-		if err := k.Box.Delete(ctx, box.TypeFolder, it.ID, full); err != nil && gateway.StatusOf(err) != http.StatusNotFound {
+		if err := k.Box.Delete(ctx, box.TypeFolder, it.ID, full); errors.Is(err, box.ErrUnsupported) {
+			k.boxCantDelete(ctx)
+			return errBoxNoDelete
+		} else if err != nil && gateway.StatusOf(err) != http.StatusNotFound {
 			return err
 		}
 	}

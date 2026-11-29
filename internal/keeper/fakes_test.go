@@ -328,6 +328,8 @@ type fakeBox struct {
 	items map[string]*boxItem
 	next  int
 	log   []string
+	// noDelete answers DELETE the way the live Box connector does.
+	noDelete bool
 }
 
 func newFakeBox() *fakeBox {
@@ -441,6 +443,8 @@ func (b *fakeBox) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		switch {
+		case r.Method == http.MethodDelete && b.noDelete:
+			writeJSON(w, 403, map[string]string{"error": "endpoint is not supported by the Box connector"})
 		case r.Method == http.MethodDelete:
 			b.remove(it.ID)
 			w.WriteHeader(204)

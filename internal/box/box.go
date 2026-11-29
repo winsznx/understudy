@@ -589,7 +589,22 @@ func (c *Client) Usage(ctx context.Context) (int64, error) {
 // live 2026-11-30: "$BOX_GATEWAY/2.0/folders/0/items").
 func (c *Client) api(ctx context.Context, req gateway.Request) (*gateway.Response, error) {
 	req.Path = strings.TrimRight(c.APIPrefix, "/") + req.Path
-	return c.gw.Do(ctx, gateway.RoleBox, req)
+	resp, err := c.gw.Do(ctx, gateway.RoleBox, req)
+	return resp, unsupported(err)
+}
+
+// ErrUnsupported means the Box connector refuses this kind of call. Read
+// live on 2026-11-30: it forwards listing, downloads, uploads, new versions
+// and folder creation, but answers 403 "endpoint is not supported by the
+// Box connector" to DELETE, PUT (rename or move) and trash.
+var ErrUnsupported = errors.New("the Box connector doesn't support this call")
+
+func unsupported(err error) error {
+	var ge *gateway.Error
+	if errors.As(err, &ge) && ge.Status == http.StatusForbidden && strings.Contains(ge.Body, "not supported") {
+		return fmt.Errorf("%w: %s %s", ErrUnsupported, ge.Method, ge.Path)
+	}
+	return err
 }
 
 func (c *Client) getJSON(ctx context.Context, req gateway.Request, v any) error {

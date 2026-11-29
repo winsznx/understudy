@@ -99,3 +99,42 @@ func TestStateMD(t *testing.T) {
 		t.Error("a repo with nothing unpushed is listed")
 	}
 }
+
+// The live Box connector refuses deletes. Retention must stop quietly, keep
+// every save marked complete, and tell the owner once.
+func TestRetentionStopsWhenBoxCantDelete(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	h.sp.add("mason")
+	if err := h.k.Watch(ctx, watchRequest("mason")); err != nil {
+		t.Fatal(err)
+	}
+	h.wait()
+	h.bx.noDelete = true
+	ws := h.sprite("mason")
+	saves := "/Understudy/mason__a04a0001/saves"
+	at := time.Now().UTC().Add(-time.Hour)
+	for i, kind := range []proto.SaveKind{proto.SaveBase, proto.SaveDelta, proto.SaveBase, proto.SaveBase} {
+		seq := int64(i + 1)
+		name := pack.PartName(kind, seq, 1, 1)
+		it := h.bx.put(saves+"/"+name, []byte("x"))
+		if err := h.k.Store.InsertSave(ctx, store.Save{SpriteID: ws.ID, Seq: seq, Kind: kind, StartedAt: at, FinishedAt: at,
+			Parts: []proto.Part{{Name: name, BoxFileID: it.ID}}, Status: retention.Complete}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for range 2 {
+		if n, err := h.k.pruneSaves(ctx, ws); err != nil || n != 0 {
+			t.Fatalf("pruned %d, %v", n, err)
+		}
+	}
+	all, _ := h.k.Store.ListSaves(ctx, ws.ID)
+	for _, sv := range all {
+		if sv.Status != retention.Complete {
+			t.Errorf("save %d marked %s though nothing was deleted", sv.Seq, sv.Status)
+		}
+	}
+	if notes := h.events(ws, "retention"); len(notes) != 1 {
+		t.Errorf("want one note to the owner, got %d", len(notes))
+	}
+}
