@@ -76,7 +76,11 @@ func (s *Store) AcceptHeartbeat(ctx context.Context, spriteID int64, hb proto.He
 				return fmt.Errorf("seq %d after %d: %w", hb.Seq, lastSeq.Int64, ErrHeartbeatReplay)
 			}
 		} else {
-			if hb.Seq != 1 {
+			// A new boot normally starts at seq 1, but its first POST can
+			// time out after the helper has counted it, so any positive seq
+			// opens a boot the keeper hasn't seen. Old boots stay closed below,
+			// and the 300 s signature window bounds replays.
+			if hb.Seq < 1 {
 				return fmt.Errorf("boot %s seq %d: %w", hb.BootID, hb.Seq, ErrHeartbeatBootSeq)
 			}
 			var seen int

@@ -275,8 +275,8 @@ func TestHeartbeatSequenceRules(t *testing.T) {
 	if _, err := s.AcceptHeartbeat(ctx, w.ID, heartbeat("", 1)); !errors.Is(err, ErrHeartbeatNoBoot) {
 		t.Fatalf("no boot id: %v", err)
 	}
-	if _, err := s.AcceptHeartbeat(ctx, w.ID, heartbeat("boot-a", 5)); !errors.Is(err, ErrHeartbeatBootSeq) {
-		t.Fatalf("first heartbeat at seq 5: %v", err)
+	if _, err := s.AcceptHeartbeat(ctx, w.ID, heartbeat("boot-a", 0)); !errors.Is(err, ErrHeartbeatBootSeq) {
+		t.Fatalf("first heartbeat at seq 0: %v", err)
 	}
 	steps := []struct {
 		boot string
@@ -288,11 +288,12 @@ func TestHeartbeatSequenceRules(t *testing.T) {
 		{"boot-a", 2, ErrHeartbeatReplay},
 		{"boot-a", 1, ErrHeartbeatReplay},
 		{"boot-a", 7, nil},
-		{"boot-b", 3, ErrHeartbeatBootSeq},
-		{"boot-b", 1, nil},
-		{"boot-b", 2, nil},
+		// The helper counted seq 1 and 2 but their POSTs never arrived.
+		{"boot-b", 3, nil},
+		{"boot-b", 1, ErrHeartbeatReplay},
+		{"boot-b", 4, nil},
 		{"boot-a", 1, ErrHeartbeatOldBoot},
-		{"boot-a", 8, ErrHeartbeatBootSeq},
+		{"boot-a", 8, ErrHeartbeatOldBoot},
 	}
 	var acceptedAt time.Time
 	for i, st := range steps {
@@ -307,14 +308,14 @@ func TestHeartbeatSequenceRules(t *testing.T) {
 	}
 
 	last, err := s.LastHeartbeat(ctx, w.ID)
-	if err != nil || last.BootID != "boot-b" || last.Seq != 2 || !last.ReceivedAt.Equal(acceptedAt.Truncate(time.Millisecond)) {
+	if err != nil || last.BootID != "boot-b" || last.Seq != 4 || !last.ReceivedAt.Equal(acceptedAt.Truncate(time.Millisecond)) {
 		t.Fatalf("LastHeartbeat = %+v, %v", last, err)
 	}
 	recent, err := s.RecentHeartbeats(ctx, w.ID, 3)
 	if err != nil || len(recent) != 3 {
 		t.Fatalf("RecentHeartbeats: %d, %v", len(recent), err)
 	}
-	if recent[0].BootID != "boot-b" || recent[0].Seq != 2 || recent[1].Seq != 1 || recent[2].BootID != "boot-a" || recent[2].Seq != 7 {
+	if recent[0].BootID != "boot-b" || recent[0].Seq != 4 || recent[1].Seq != 3 || recent[2].BootID != "boot-a" || recent[2].Seq != 7 {
 		t.Fatalf("order: %+v", recent)
 	}
 	if recent[0].Payload.WriteProbe.LastMs != 4 {
