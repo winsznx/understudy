@@ -22,7 +22,7 @@ func setEnv(t *testing.T, kv map[string]string) {
 func TestLoadConfig(t *testing.T) {
 	setEnv(t, map[string]string{
 		proto.EnvSprite: "mason", proto.EnvKeeperURL: "https://k.sprites.app", proto.EnvBoxFolder: "/Understudy/mason__a04a04b4",
-		proto.EnvHMACKey: strings.Repeat("ab", 32), proto.EnvSaveInterval: "45", proto.EnvSkipPaths: `["~/big"]`,
+		proto.EnvHMACKey: strings.Repeat("ab", 32), proto.EnvSaveInterval: "45s", proto.EnvSkipPaths: `["~/big"]`,
 	})
 	c, err := loadConfig(true)
 	if err != nil {
@@ -37,7 +37,8 @@ func TestLoadConfigRejects(t *testing.T) {
 	base := map[string]string{proto.EnvSprite: "mason", proto.EnvKeeperURL: "https://k", proto.EnvBoxFolder: "/U/m", proto.EnvHMACKey: strings.Repeat("ab", 32)}
 	cases := map[string]map[string]string{
 		"short key":     {proto.EnvHMACKey: "abcd"},
-		"interval low":  {proto.EnvSaveInterval: "5"},
+		"interval low":  {proto.EnvSaveInterval: "5s"},
+		"interval junk": {proto.EnvSaveInterval: "soon"},
 		"interval high": {proto.EnvSaveInterval: "301"},
 		"bad skip json": {proto.EnvSkipPaths: "~/x"},
 		"no sprite":     {proto.EnvSprite: ""},

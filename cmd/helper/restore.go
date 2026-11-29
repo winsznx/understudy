@@ -243,9 +243,12 @@ func cmdRebuild(ctx context.Context, log *slog.Logger, args []string) error {
 		plan := envscan.RebuildPlan(cfg.Home, envscan.RebuildOptions{})
 		var names []string
 		for _, r := range plan {
-			names = append(names, fmt.Sprintf("%s (%s)", filepath.Base(r.Dir), strings.Join(r.Commands[len(r.Commands)-1], " ")))
+			names = append(names, fmt.Sprintf("%s (%s)", filepath.Join(r.Dir, rebuiltFolder(r.Lockfile)), strings.Join(r.Commands[len(r.Commands)-1], " ")))
 		}
-		return json.NewEncoder(os.Stdout).Encode(map[string]any{"rebuilds": names, "pid": cmd.Process.Pid})
+		if names == nil {
+			names = []string{}
+		}
+		return json.NewEncoder(os.Stdout).Encode(names)
 	}
 	for _, r := range envscan.RebuildPlan(cfg.Home, envscan.RebuildOptions{}) {
 		for _, argv := range r.Commands {
@@ -259,4 +262,14 @@ func cmdRebuild(ctx context.Context, log *slog.Logger, args []string) error {
 		}
 	}
 	return nil
+}
+
+// rebuiltFolder names the folder a lockfile's rebuild recreates, for the
+// board's "node_modules (npm ci)" line.
+func rebuiltFolder(lockfile string) string {
+	switch filepath.Base(lockfile) {
+	case "uv.lock", "requirements.txt":
+		return ".venv"
+	}
+	return "node_modules"
 }

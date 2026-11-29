@@ -65,11 +65,15 @@ func loadConfig(needKeeper bool) (helperConfig, error) {
 		c.BoxRoot = "Understudy"
 	}
 	if v := os.Getenv(proto.EnvSaveInterval); v != "" {
-		n, err := strconv.Atoi(v)
-		if err != nil || n < 15 || n > 300 {
-			return c, fmt.Errorf("%s must be 15–300 seconds, got %q", proto.EnvSaveInterval, v)
+		d, err := time.ParseDuration(v)
+		if err != nil {
+			n, nerr := strconv.Atoi(v)
+			d, err = time.Duration(n)*time.Second, nerr
 		}
-		c.SaveInterval = time.Duration(n) * time.Second
+		if err != nil || d < 15*time.Second || d > 300*time.Second {
+			return c, fmt.Errorf("%s must be 15s to 300s, got %q", proto.EnvSaveInterval, v)
+		}
+		c.SaveInterval = d
 	}
 	c.OnlySessions = os.Getenv(proto.EnvOnlySessions) == "1"
 	var err error
