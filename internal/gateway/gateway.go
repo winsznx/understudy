@@ -49,6 +49,10 @@ var defaultTimeouts = map[Role]time.Duration{
 	RoleDiscourse: 20 * time.Second,
 }
 
+// fallbackTimeout covers roles with no entry in defaultTimeouts, such as a
+// separately registered Box upload connection.
+const fallbackTimeout = 60 * time.Second
+
 // Error keeps the provider's status and body so the board can show them word
 // for word.
 type Error struct {
@@ -60,6 +64,9 @@ type Error struct {
 	Err    error
 	// RetryAfter is the provider's Retry-After hint on a 429.
 	RetryAfter time.Duration
+	// Header holds the response headers, for providers that put reset times
+	// or exit codes there.
+	Header http.Header
 }
 
 func (e *Error) Error() string {
@@ -227,6 +234,9 @@ func (c *Client) Do(ctx context.Context, role Role, req Request) (*Response, err
 	if timeout == 0 {
 		timeout = defaultTimeouts[role]
 	}
+	if timeout == 0 {
+		timeout = fallbackTimeout
+	}
 
 	var lastErr *Error
 	delay := c.Backoff
@@ -307,6 +317,7 @@ func (c *Client) once(ctx context.Context, role Role, req Request, full string, 
 	}
 	if !accepted {
 		e := mkErr(hresp.StatusCode, string(data), nil)
+		e.Header = hresp.Header
 		if hresp.StatusCode == http.StatusTooManyRequests {
 			if d, perr := time.ParseDuration(hresp.Header.Get("Retry-After") + "s"); perr == nil && d > 0 {
 				e.RetryAfter = d
