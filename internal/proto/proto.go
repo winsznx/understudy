@@ -26,6 +26,17 @@ type SaveStatus struct {
 	LastSeq      int64      `json:"last_seq"`
 	LastAt       *time.Time `json:"last_at,omitempty"`
 	PendingFiles int        `json:"pending_files"`
+	// Progress is set while a base save is uploading, so the board can show
+	// "Saving mason for the first time: 312 of 1,904 files".
+	Progress *SaveProgress `json:"progress,omitempty"`
+}
+
+// SaveProgress is how far a running save has got.
+type SaveProgress struct {
+	FilesDone  int   `json:"files_done"`
+	FilesTotal int   `json:"files_total"`
+	BytesDone  int64 `json:"bytes_done"`
+	BytesTotal int64 `json:"bytes_total"`
 }
 
 type Heartbeat struct {
@@ -96,6 +107,9 @@ type SaveRecord struct {
 	Parts      []Part    `json:"parts"`
 	Skipped    []Skipped `json:"skipped"`
 	Redacted   []Skipped `json:"redacted,omitempty"`
+	// Error is set when this save attempt failed after its retries, so the
+	// board can say "Saves to Box are failing" with the provider's words.
+	Error string `json:"error,omitempty"`
 }
 
 type FileType string
