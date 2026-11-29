@@ -130,7 +130,7 @@ func doRestore(ctx context.Context, log *slog.Logger, dir string, until int64, v
 	}
 	var gap *restore.GapError
 	if errors.As(rerr, &gap) {
-		res.GapAfter = gap.LastSeq
+		res.GapAfter = gap.Missing
 		log.Warn("restore stopped at a gap", "last", gap.LastSeq)
 	} else if rerr != nil {
 		return rerr
@@ -240,7 +240,7 @@ func cmdRebuild(ctx context.Context, log *slog.Logger, args []string) error {
 		if err := cmd.Start(); err != nil {
 			return err
 		}
-		plan := envscan.RebuildPlan(cfg.Home, envscan.RebuildOptions{})
+		plan := envscan.RebuildPlan(cfg.Home, rebuildOptions())
 		var names []string
 		for _, r := range plan {
 			names = append(names, fmt.Sprintf("%s (%s)", filepath.Join(r.Dir, rebuiltFolder(r.Lockfile)), strings.Join(r.Commands[len(r.Commands)-1], " ")))
@@ -250,7 +250,7 @@ func cmdRebuild(ctx context.Context, log *slog.Logger, args []string) error {
 		}
 		return json.NewEncoder(os.Stdout).Encode(names)
 	}
-	for _, r := range envscan.RebuildPlan(cfg.Home, envscan.RebuildOptions{}) {
+	for _, r := range envscan.RebuildPlan(cfg.Home, rebuildOptions()) {
 		for _, argv := range r.Commands {
 			log.Info("rebuilding", "dir", r.Dir, "cmd", argv)
 			c := exec.CommandContext(ctx, argv[0], argv[1:]...)
@@ -272,4 +272,17 @@ func rebuiltFolder(lockfile string) string {
 		return ".venv"
 	}
 	return "node_modules"
+}
+
+// rebuildOptions tells the rebuild plan which folders were never saved.
+// Virtualenvs are on the default skip list, so after a restore a
+// requirements.txt project has no .venv on disk to show it needs one.
+func rebuildOptions() envscan.RebuildOptions {
+	return envscan.RebuildOptions{WasSkipped: func(p string) bool {
+		switch filepath.Base(p) {
+		case ".venv", "venv":
+			return true
+		}
+		return false
+	}}
 }
