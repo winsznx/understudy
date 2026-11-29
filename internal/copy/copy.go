@@ -157,6 +157,9 @@ func Status(s view.CardState, f Facts) string {
 	case view.StateHelperStopped:
 		return fmt.Sprintf("%s is answering, but Understudy's helper on it stopped. Restarting it.", f.Sprite)
 	case view.StateSaveFailing:
+		if f.LastGoodSaveAt.IsZero() {
+			return fmt.Sprintf("Saves to Box are failing for %s: %s. No save has finished yet.", f.Sprite, f.Error)
+		}
 		return fmt.Sprintf("Saves to Box are failing for %s: %s. Your last good save is from %s.", f.Sprite, f.Error, f.clock(f.LastGoodSaveAt))
 	case view.StateStandbyMissing:
 		return fmt.Sprintf("%s is missing. Building a new standby.", f.Standby)

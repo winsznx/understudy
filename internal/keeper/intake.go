@@ -65,6 +65,7 @@ func (k *Keeper) Heartbeat(ctx context.Context, sprite string, body []byte) erro
 		return err
 	}
 	k.hold.heartbeat(ctx)
+	statusSeen.Delete(ws.ID)
 
 	switch hb.AlarmValue() {
 	case proto.AlarmWritesStalled:
@@ -125,13 +126,16 @@ func (k *Keeper) SaveRecorded(ctx context.Context, sprite string, body []byte) e
 
 func (k *Keeper) saveFailed(ctx context.Context, ws store.WatchedSprite, rec proto.SaveRecord) error {
 	k.event(ctx, ws, "save_failed", fmt.Sprintf("Saves to Box are failing for %s: %s.", ws.Name, rec.Error), map[string]any{"error": rec.Error})
-	last, err := k.Store.LatestCompleteSave(ctx, ws.ID)
-	if err != nil {
-		return nil
+	// With no good save yet, the clock starts when watching started, so a
+	// first save that never succeeds still reaches the owner.
+	since := ws.CreatedAt
+	var lastGood time.Time
+	if last, err := k.Store.LatestCompleteSave(ctx, ws.ID); err == nil {
+		since, lastGood = last.FinishedAt, last.FinishedAt
 	}
-	if k.Now().Sub(last.FinishedAt) >= saveFailingNotifyAfter && ws.State != store.StateAttention {
+	if k.Now().Sub(since) >= saveFailingNotifyAfter && ws.State != store.StateAttention {
 		k.setState(ctx, ws, store.StateAttention)
-		k.notify(ctx, copy.NotifySaveFailing, copy.NotifyFacts{Facts: copy.Facts{Sprite: ws.Name, Error: rec.Error, LastGoodSaveAt: last.FinishedAt}})
+		k.notify(ctx, copy.NotifySaveFailing, copy.NotifyFacts{Facts: copy.Facts{Sprite: ws.Name, Error: rec.Error, LastGoodSaveAt: lastGood}})
 	}
 	return nil
 }

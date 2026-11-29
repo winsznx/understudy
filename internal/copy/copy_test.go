@@ -138,3 +138,14 @@ func TestFormatters(t *testing.T) {
 		}
 	}
 }
+
+func TestSaveFailingBeforeAnySave(t *testing.T) {
+	f := prdFacts()
+	f.LastGoodSaveAt = time.Time{}
+	if got := Status(view.StateSaveFailing, f); got != "Saves to Box are failing for mason: 503 Service Unavailable. No save has finished yet." {
+		t.Errorf("status %q", got)
+	}
+	if n := Notify(NotifySaveFailing, NotifyFacts{Facts: f}); n.Message != "503 Service Unavailable. No save has finished yet." {
+		t.Errorf("message %q", n.Message)
+	}
+}

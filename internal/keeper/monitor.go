@@ -87,7 +87,9 @@ func (k *Keeper) scan(ctx context.Context, sweep bool) {
 			age = k.Now().Sub(last.ReceivedAt)
 		}
 		if seen && age < decide.FreshFor {
-			if ws.State == store.StateLate || ws.State == store.StateBusy || ws.State == store.StateHelperStopped || ws.State == store.StatePlatformTrouble {
+			statusSeen.Delete(ws.ID)
+			switch ws.State {
+			case store.StateLate, store.StateBusy, store.StateHelperStopped, store.StatePlatformTrouble, store.StateEvaluating, store.StateAsking:
 				k.setState(ctx, ws, k.restingState(ctx, ws))
 			}
 			continue

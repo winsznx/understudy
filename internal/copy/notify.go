@@ -73,7 +73,11 @@ func Notify(kind Kind, f NotifyFacts) Notification {
 		n.Message = "Your Sprites aren't being watched until it's back."
 	case NotifySaveFailing:
 		n.Title = fmt.Sprintf("Saves for %s are failing", f.Sprite)
-		n.Message = fmt.Sprintf("%s. Last good save %s.", f.Error, f.clock(f.LastGoodSaveAt))
+		if f.LastGoodSaveAt.IsZero() {
+			n.Message = fmt.Sprintf("%s. No save has finished yet.", f.Error)
+		} else {
+			n.Message = fmt.Sprintf("%s. Last good save %s.", f.Error, f.clock(f.LastGoodSaveAt))
+		}
 	case NotifyTest:
 		n.Title = "Understudy test"
 		n.Message = "Notifications work. You'll hear from Understudy here when a Sprite needs you."
