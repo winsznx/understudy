@@ -58,12 +58,36 @@ func (k *Keeper) publishBoard(ctx context.Context) {
 	k.broker.publish(view.Update{Board: &b}, false)
 }
 
-// setState records a watched Sprite's state and publishes its card.
+// allowedFrom guards state changes made from stale snapshots. An
+// evaluation can hold a snapshot for seconds while it probes; without this,
+// it could overwrite "stepping in" set meanwhile by Step in now, and the
+// monitor or Stop watching would treat a Sprite being moved as idle.
+func allowedFrom(cur, to store.SpriteState) bool {
+	switch cur {
+	case store.StateSteppingIn:
+		return to == store.StateMoved || to == store.StateAttention || to == store.StateRetired
+	case store.StateMoved, store.StateRetired:
+		return to == store.StateRetired
+	}
+	return true
+}
+
+// setState records a watched Sprite's state and publishes its card. It
+// re-reads the current state rather than trusting the caller's snapshot.
 func (k *Keeper) setState(ctx context.Context, ws store.WatchedSprite, st store.SpriteState) {
-	if ws.State == st {
+	cur, err := k.Store.WatchedSprite(ctx, ws.ID)
+	if err != nil {
+		k.log.Error("reading state", "sprite", ws.Name, "err", err)
 		return
 	}
-	if err := k.Store.SetState(ctx, ws.ID, st); err != nil {
+	if cur.State == st {
+		return
+	}
+	if !allowedFrom(cur.State, st) {
+		k.log.Info("ignored a state change from a stale view", "sprite", ws.Name, "from", cur.State, "to", st)
+		return
+	}
+	if err := k.Store.TransitionState(ctx, ws.ID, cur.State, st); err != nil {
 		k.log.Error("setting state", "sprite", ws.Name, "state", st, "err", err)
 		return
 	}
