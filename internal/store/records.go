@@ -202,16 +202,25 @@ func (s *Store) MarkReportPosted(ctx context.Context, id int64, postedURL string
 
 // ReportForStepIn returns the newest report of a step-in, or ErrNotFound.
 func (s *Store) ReportForStepIn(ctx context.Context, stepInID int64) (Report, error) {
+	return s.report(ctx, fmt.Sprintf("report of step-in %d", stepInID), `WHERE stepin_id = ? ORDER BY id DESC LIMIT 1`, stepInID)
+}
+
+// Report returns one report by ID, or ErrNotFound.
+func (s *Store) Report(ctx context.Context, id int64) (Report, error) {
+	return s.report(ctx, fmt.Sprintf("report %d", id), `WHERE id = ?`, id)
+}
+
+func (s *Store) report(ctx context.Context, what, where string, arg int64) (Report, error) {
 	var (
 		r                       Report
 		drafted, fields, create string
 		model, url, posted      sql.NullString
 	)
 	err := s.db.QueryRowContext(ctx, `SELECT id, stepin_id, markdown, drafted_by, model, inserted_fields_json, posted_url, posted_at, created_at
-		FROM report WHERE stepin_id = ? ORDER BY id DESC LIMIT 1`, stepInID).
+		FROM report `+where, arg).
 		Scan(&r.ID, &r.StepInID, &r.Markdown, &drafted, &model, &fields, &url, &posted, &create)
 	if errors.Is(err, sql.ErrNoRows) {
-		return r, fmt.Errorf("report of step-in %d: %w", stepInID, ErrNotFound)
+		return r, fmt.Errorf("%s: %w", what, ErrNotFound)
 	}
 	if err != nil {
 		return r, err

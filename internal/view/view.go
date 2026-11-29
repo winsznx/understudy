@@ -318,11 +318,23 @@ type UserError struct {
 
 func (e *UserError) Error() string { return e.Message }
 
-// Update is one SSE message: the card that changed, or a step-in update.
+// Update is one SSE message: the card that changed, a step-in update, a new
+// timeline line for a Sprite, or the whole board.
 type Update struct {
-	Card   *Card   `json:"card,omitempty"`
-	StepIn *StepIn `json:"step_in,omitempty"`
-	Board  *Board  `json:"board,omitempty"`
+	Card     *Card          `json:"card,omitempty"`
+	StepIn   *StepIn        `json:"step_in,omitempty"`
+	Board    *Board         `json:"board,omitempty"`
+	Sprite   string         `json:"sprite,omitempty"`
+	Timeline *TimelineEntry `json:"timeline,omitempty"`
+}
+
+// Report is a drafted support report (GET /api/v1/reports/{id}).
+type Report struct {
+	ID        int64  `json:"id"`
+	StepInID  int64  `json:"stepin_id"`
+	Markdown  string `json:"markdown"`
+	DraftedBy string `json:"drafted_by"`
+	PostedURL string `json:"posted_url,omitempty"`
 }
 
 // Backend is everything the screens need from the keeper.
@@ -333,6 +345,7 @@ type Backend interface {
 	Incident(ctx context.Context, id int64) (Incident, error)
 	StepInView(ctx context.Context, id int64) (StepIn, error)
 	Rehearsal(ctx context.Context, id int64) (Rehearsal, error)
+	Report(ctx context.Context, id int64) (Report, error)
 	Setup(ctx context.Context, recheck bool) (Setup, error)
 	Settings(ctx context.Context) (Settings, error)
 	UpdateSettings(ctx context.Context, u SettingsUpdate) error
@@ -380,4 +393,5 @@ var (
 	ErrLinkExpired = &UserError{Code: "link_expired", Message: "That sign-in link has expired. Run `understudy login` on the keeper again.", Status: 410}
 	ErrLinkUsed    = &UserError{Code: "link_used", Message: "That sign-in link was already used.", Status: 410}
 	ErrNotFound    = &UserError{Code: "not_found", Message: "Nothing here. Go to your Sprites.", Status: 404}
+	ErrStarting    = &UserError{Code: "starting", Message: "Understudy is waking up (about 2 seconds).", Status: 503}
 )
