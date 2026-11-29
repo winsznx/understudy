@@ -1,0 +1,43 @@
+{{define "content"}}{{$s := .Data.Settings}}
+<div class="settings">
+  <header class="page-head"><h1>{{text "Settings"}}</h1></header>
+  <form class="settings-form panel" data-form="settings" novalidate>
+    <fieldset>
+      <legend>{{text "PushoverUserKey"}}</legend>
+      <p>{{if $s.PushoverKeyMasked}}{{printf (text "SettingsPushoverSet") $s.PushoverKeyMasked}}{{else}}{{text "PushoverKeyNotSet"}}{{end}}</p>
+      <label class="block-label" for="settings-pushover">{{text "PushoverReplace"}}</label>
+      <input id="settings-pushover" name="pushover_key" type="password" autocomplete="off" spellcheck="false" autocapitalize="off">
+    </fieldset>
+
+    <fieldset class="choice">
+      <legend>{{text "QuietHours"}}</legend>
+      <label class="inline-field">{{text "QuietFrom"}} <input type="time" name="quiet_from" value="{{$s.QuietFrom}}"></label>
+      <label class="inline-field">{{text "QuietTo"}} <input type="time" name="quiet_to" value="{{$s.QuietTo}}"></label>
+    </fieldset>
+
+    <label class="block-label" for="settings-interval">{{text "DefaultInterval"}}</label>
+    <input id="settings-interval" name="default_save_interval_s" type="number" min="15" max="300" step="1" inputmode="numeric" value="{{$s.DefaultSaveInterval}}" aria-describedby="settings-interval-hint">
+    <p class="hint" id="settings-interval-hint">{{text "PickerIntervalHint"}}</p>
+
+    <fieldset>
+      <legend>{{text "NeverCopyDefaults"}}</legend>
+      <ul class="pattern-list">{{range $s.NeverCopyDefaults}}<li><code>{{.}}</code></li>{{end}}</ul>
+    </fieldset>
+    <label class="block-label" for="settings-never">{{text "NeverCopyExtra"}}</label>
+    <textarea id="settings-never" name="never_copy_extra" rows="4" spellcheck="false" autocomplete="off">{{lines $s.NeverCopyExtra}}</textarea>
+
+    <label class="block-label" for="settings-box">{{text "BoxRoot"}}</label>
+    <input id="settings-box" name="box_root" value="{{$s.BoxRoot}}" autocomplete="off" spellcheck="false">
+
+    <dl class="facts">
+      <dt>{{text "ReportModel"}}</dt><dd>{{$s.ReportModel}}</dd>
+    </dl>
+    <p class="muted">{{.Data.BackupLine}}</p>
+
+    <div class="form-actions">
+      <button type="submit" class="button primary">{{text "SaveSettings"}}</button>
+      <p class="form-result" data-field="result" aria-live="polite" data-ok="{{text "Saved"}}"></p>
+    </div>
+  </form>
+</div>
+{{end}}

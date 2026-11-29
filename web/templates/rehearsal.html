@@ -1,0 +1,22 @@
+{{define "content"}}{{$d := .Data}}{{$r := $d.Rehearsal}}
+<div class="rehearsal" data-rehearsal="{{$r.ID}}"{{if $d.Running}} data-refresh-ms="5000"{{end}}>
+  <header class="page-head">
+    <h1>{{printf (text "RehearsalTitle") $r.Sprite}}</h1>
+    <p class="row-status" data-status="{{$r.Status}}">{{$r.Status}}</p>
+  </header>
+  <p class="summary" aria-live="polite">{{inline $r.Summary}}</p>
+  {{if $r.Differences}}
+  <section class="panel" aria-labelledby="diff-title">
+    <h2 id="diff-title">{{text "Differences"}}</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">{{text "Path"}}</th><th scope="col">{{text "WhatDiffers"}}</th></tr></thead>
+        <tbody>{{range $r.Differences}}<tr><td><code>{{.Path}}</code></td><td>{{.What}}</td></tr>{{end}}</tbody>
+      </table>
+    </div>
+  </section>
+  {{end}}
+  {{if $r.DeleteHint}}<p class="notice">{{inline $r.DeleteHint}}</p>{{end}}
+  <p><a href="/sprites/{{$r.Sprite}}">{{printf (text "BackTo") $r.Sprite}}</a></p>
+</div>
+{{end}}

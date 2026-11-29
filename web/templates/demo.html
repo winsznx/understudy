@@ -1,0 +1,12 @@
+{{define "content"}}{{$d := .Data}}
+<div class="board" data-board data-readonly data-events="/api/v1/demo/events">
+  <div class="board-head">
+    <h1>{{text "DemoTitle"}}</h1>
+  </div>
+  <p class="muted" data-field="empty"{{if $d.Board.Cards}} hidden{{end}}>{{text "DemoEmpty"}}</p>
+  <div class="cards" data-field="cards">
+    {{- range $d.Board.Cards}}{{template "card" (card . true)}}{{end}}
+  </div>
+  <template data-field="card-template">{{template "card" (card emptyCard true)}}</template>
+</div>
+{{end}}

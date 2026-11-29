@@ -1,0 +1,107 @@
+{{define "card"}}{{$c := .Card}}
+<article class="card tone-{{$c.Tone}}" data-card="{{$c.Name}}" data-state="{{$c.State}}" data-attention="{{if $c.Attention}}true{{else}}false{{end}}">
+  <div class="card-id">
+    <h2 class="card-name">{{if .ReadOnly}}<span data-field="name">{{$c.Name}}</span>{{else}}<a data-field="name" href="/sprites/{{$c.Name}}">{{$c.Name}}</a>{{end}}</h2>
+    <span class="badge" data-field="badge">{{$c.Badge}}</span>
+  </div>
+  <div class="card-body">
+    <p class="card-status" data-field="status" aria-live="polite">{{$c.Status}}</p>
+    <p class="card-jev" data-field="jev"{{if not $c.Jev}} hidden{{end}}>{{$c.Jev}}</p>
+    <p class="card-progress" data-field="progress" hidden></p>
+    <div class="card-actions">
+      {{- if not .ReadOnly}}
+      <button type="button" class="button primary" data-action="step-in-now" data-name="{{$c.Name}}"{{if not $c.CanStepIn}} hidden{{end}}>{{text "StepInNow"}}</button>
+      <button type="button" class="button" data-action="keep-waiting" data-name="{{$c.Name}}"{{if not $c.CanKeepWaiting}} hidden{{end}}>{{text "KeepWaiting"}}</button>
+      <a class="button" data-field="incident" href="{{if $c.IncidentID}}/incidents/{{$c.IncidentID}}{{end}}"{{if not $c.IncidentID}} hidden{{end}}>{{text "OpenIncident"}}</a>
+      {{- end}}
+      <a class="plain-link" data-field="flystatus" href="{{text "FlyStatusURL"}}"{{if ne $c.State "platform_trouble"}} hidden{{end}}>{{text "FlyStatus"}}</a>
+      <p class="action-note" data-field="note" aria-live="polite"></p>
+    </div>
+    <ul class="card-foot" data-field="footer">{{range $c.Footer}}<li>{{.}}</li>{{end}}</ul>
+  </div>
+</article>
+{{end}}
+
+{{define "stepin"}}
+<section class="stepin" data-stepin="{{.ID}}" data-outcome="{{if .Failed}}failed{{else if .Done}}done{{else}}running{{end}}" aria-labelledby="stepin-title">
+  <div class="stepin-head">
+    <h2 id="stepin-title">{{printf (text "SteppingIn") .Old .New}}</h2>
+    <p class="stepin-count" data-field="count">{{stepCount .}}</p>
+  </div>
+  <ol class="steps" data-field="steps">
+    {{- range .Steps}}
+    <li class="step" data-status="{{.Status}}">
+      <span class="step-state">{{.Status}}</span>
+      <span class="step-text">{{.Text}}{{if .Detail}}<span class="step-detail">{{.Detail}}</span>{{end}}</span>
+      <span class="step-dur">{{dur .Duration}}</span>
+    </li>
+    {{- end}}
+  </ol>
+  <div class="stepin-message" data-field="message" aria-live="polite">{{if .Message}}<p>{{inline .Message}}</p>{{end}}</div>
+  <div class="stepin-success" data-field="success"{{if or (not .Done) .Failed}} hidden{{end}}>
+    <pre class="command"><code data-field="console">{{.Console}}</code></pre>
+    <p data-field="resume">{{inline .Resume}}</p>
+    <p data-field="newurl-wrap"{{if not .NewURL}} hidden{{end}}><a data-field="newurl" href="{{.NewURL}}">{{.NewURL}}</a></p>
+  </div>
+</section>
+{{end}}
+
+{{define "watchbutton"}}
+<div class="watch-action">
+  <button type="button" class="button primary" data-action="watch-open"{{if .Blocked}} disabled aria-describedby="{{.ID}}"{{end}}>{{text "WatchASprite"}}</button>
+  {{if .Blocked}}<p class="blocked" id="{{.ID}}">{{inline .Blocked}} <a href="/setup">{{text "NavSetup"}}</a></p>{{end}}
+</div>
+{{end}}
+
+{{define "skeleton"}}
+<div class="cards is-skeleton" aria-hidden="true">
+  <div class="card"><div class="card-id"><span class="bone short"></span></div><div class="card-body"><span class="bone"></span><span class="bone thin"></span></div></div>
+  <div class="card"><div class="card-id"><span class="bone short"></span></div><div class="card-body"><span class="bone"></span><span class="bone thin"></span></div></div>
+  <div class="card"><div class="card-id"><span class="bone short"></span></div><div class="card-body"><span class="bone"></span><span class="bone thin"></span></div></div>
+</div>
+{{end}}
+
+{{define "watchdialog"}}
+<dialog class="dialog" id="watch-dialog" aria-labelledby="watch-title" data-created="{{text "PickerCreated"}}" data-watch-label="{{text "PickerWatch"}}" data-choose="{{text "PickerChoose"}}">
+  <form method="dialog" class="dialog-form" data-form="watch" novalidate>
+    <h2 id="watch-title">{{text "WatchASprite"}}</h2>
+    <p class="muted" data-field="loading" aria-live="polite">{{text "PickerLoading"}}</p>
+    <p data-field="empty" hidden>{{inline (text "PickerEmpty")}}</p>
+    <fieldset class="picker-wrap" data-field="list-wrap" hidden>
+      <legend>{{text "PickerChoose"}}</legend>
+      <ul class="picker" data-field="list"></ul>
+    </fieldset>
+    <template data-field="row-template"><li class="picker-row"><label><input type="radio" name="name" value=""><span class="picker-name"></span><span class="picker-meta"></span></label></li></template>
+    <div class="options" data-field="options" hidden>
+      <label class="inline-field">{{text "PickerSaveBefore"}} <input type="number" name="save_interval_s" min="15" max="300" step="1" value="30" inputmode="numeric" aria-describedby="interval-hint"> {{text "PickerSaveAfter"}}</label>
+      <p class="hint" id="interval-hint">{{text "PickerIntervalHint"}}</p>
+      <fieldset class="choice">
+        <legend>{{text "PickerWhenLegend"}}</legend>
+        <label><input type="radio" name="auto_step_in" value="true" checked> {{text "PickerOnItsOwn"}}</label>
+        <label><input type="radio" name="auto_step_in" value="false"> {{text "PickerAskFirst"}}</label>
+      </fieldset>
+      <label class="block-label" for="watch-skip">{{text "PickerSkip"}}</label>
+      <textarea id="watch-skip" name="skip_paths" rows="3" spellcheck="false" autocomplete="off"></textarea>
+      <fieldset class="choice">
+        <legend>{{text "PickerRehearse"}}</legend>
+        <label><input type="radio" name="rehearse" value="daily_if_used" checked> {{text "PickerDaily"}}</label>
+        <label><input type="radio" name="rehearse" value="weekly"> {{text "PickerWeekly"}}</label>
+        <label><input type="radio" name="rehearse" value="manual"> {{text "PickerManual"}}</label>
+      </fieldset>
+    </div>
+    <p class="form-error" data-field="error" role="alert" hidden></p>
+    <div class="dialog-actions">
+      <button type="submit" class="button primary" data-field="submit" disabled>{{text "PickerChoose"}}</button>
+      <button type="button" class="button" data-action="dialog-close">{{text "Cancel"}}</button>
+    </div>
+  </form>
+</dialog>
+{{end}}
+
+{{define "timeline"}}
+<ol class="timeline" data-field="timeline">
+  {{- range .}}
+  <li><span class="tl-time">{{timeTag .At "time"}}</span><span class="tl-text">{{.Plain}}</span></li>
+  {{- end}}
+</ol>
+{{end}}

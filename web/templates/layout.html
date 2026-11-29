@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+{{if .CSRF}}<meta name="csrf-token" content="{{.CSRF}}">{{end}}
+<title>{{.Title}} - Understudy</title>
+<link rel="stylesheet" href="{{asset "app.css"}}">
+<script src="{{asset "app.js"}}" defer></script>
+</head>
+<body data-step-label="{{text "StepOf"}}"{{if .Demo}} class="is-demo"{{end}}>
+<a class="skip" href="#main">{{text "SkipLink"}}</a>
+<header class="top">
+  <div class="top-inner">
+    {{if .CSRF}}<a class="mark" href="/">Understudy</a>{{else}}<span class="mark">Understudy</span>{{end}}
+    {{if .CSRF}}
+    <nav class="nav" aria-label="Main">
+      <a href="/"{{if eq .Nav "sprites"}} aria-current="page"{{end}}>{{text "NavSprites"}}</a>
+      <a href="/setup"{{if eq .Nav "setup"}} aria-current="page"{{end}}>{{text "NavSetup"}}</a>
+      <a href="/settings"{{if eq .Nav "settings"}} aria-current="page"{{end}}>{{text "Settings"}}</a>
+      <button type="button" class="link-button" data-action="logout">{{text "NavSignOut"}}</button>
+    </nav>
+    {{end}}
+  </div>
+</header>
+{{if .Demo}}<p class="demo-banner" role="note">{{text "DemoBanner"}}</p>{{end}}
+<main id="main" class="main" tabindex="-1">
+{{template "content" .}}
+</main>
+</body>
+</html>

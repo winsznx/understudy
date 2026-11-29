@@ -1,0 +1,60 @@
+{{define "content"}}{{$d := .Data}}{{$s := $d.Setup}}
+<div class="setup">
+  <header class="page-head">
+    <h1>{{text "NavSetup"}}</h1>
+    {{with $d.CheckedAtTag}}<p class="muted">{{text "CheckedAt"}} {{.}}</p>{{end}}
+  </header>
+
+  <p class="muted" data-field="loading" aria-live="polite" hidden>{{text "SetupLoading"}}</p>
+  {{if $d.Error}}<p class="notice is-error">{{$d.Error}}</p>{{end}}
+  {{if $s.AllGood}}
+  <div class="notice is-ok">
+    <p>{{text "SetupAllGood"}}</p>
+    <a class="button primary" href="/">{{text "SetupGoToSprites"}}</a>
+  </div>
+  {{end}}
+
+  {{if $d.Rows}}
+  <ul class="connectors">
+    {{- range $d.Rows}}
+    <li class="connector" data-state="{{.State}}">
+      <div class="conn-name">
+        <h2>{{.Name}}{{if .Optional}} <span class="muted">({{text "Optional"}})</span>{{end}}</h2>
+        <p class="muted">{{.UsedFor}}</p>
+      </div>
+      <div class="conn-state">
+        <p class="conn-label"><span class="conn-mark" aria-hidden="true">{{if .OK}}✓{{else}}✗{{end}}</span> {{.Label}}</p>
+        {{if .Message}}<p>{{inline .Message}}</p>{{end}}
+      </div>
+      <div class="conn-action">{{if .ButtonURL}}<a class="button" href="{{.ButtonURL}}">{{.ButtonText}}</a>{{end}}</div>
+    </li>
+    {{- end}}
+  </ul>
+  {{end}}
+
+  <div class="hint-block">
+    <p class="hint">{{text "SetupNoPolicy"}}</p>
+    <p class="hint">{{text "SetupBothMatch"}}</p>
+    {{if $s.Usage}}<p class="hint">{{$s.Usage}}</p>{{end}}
+    {{if $s.UsageWarning}}<p class="notice">{{$s.UsageWarning}}</p>{{end}}
+  </div>
+
+  <div class="form-actions">
+    <a class="button" href="/setup?recheck=1" data-action="recheck">{{text "SetupCheckAgain"}}</a>
+  </div>
+
+  <section class="panel" aria-labelledby="pushover-title">
+    <h2 id="pushover-title">{{text "PushoverTitle"}}</h2>
+    <form class="settings-form" data-form="pushover-test" novalidate>
+      <label class="block-label" for="setup-pushover">{{text "SetupPushoverKey"}}</label>
+      <input id="setup-pushover" name="pushover_key" type="password" autocomplete="off" spellcheck="false" autocapitalize="off"{{if $s.PushoverKeySet}} aria-describedby="setup-pushover-set"{{end}}>
+      {{if $s.PushoverKeySet}}<p class="hint" id="setup-pushover-set">{{text "PushoverKeyIsSet"}}</p>{{end}}
+      <div class="form-actions">
+        <button type="submit" class="button primary"{{if $d.TestBlocked}} disabled aria-describedby="test-blocked"{{end}}>{{text "SetupSendTest"}}</button>
+        <p class="form-result" data-field="result" aria-live="polite" data-ok="{{text "SetupTestSent"}}"></p>
+      </div>
+      {{if $d.TestBlocked}}<p class="blocked" id="test-blocked">{{inline $d.TestBlocked}}</p>{{end}}
+    </form>
+  </section>
+</div>
+{{end}}

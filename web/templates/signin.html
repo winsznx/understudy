@@ -1,0 +1,7 @@
+{{define "content"}}{{$d := .Data}}
+<div class="message">
+  <h1>{{text "SignInTitle"}}</h1>
+  <p class="lede">{{inline $d.Text}}</p>
+  {{if $d.Command}}<pre class="command"><code>{{$d.Command}}</code></pre>{{end}}
+</div>
+{{end}}

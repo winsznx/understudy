@@ -1,0 +1,165 @@
+{{define "content"}}{{$d := .Data}}{{$det := $d.Detail}}{{$c := $det.Card}}
+<div class="detail" data-detail="{{$c.Name}}" data-events="/api/v1/events">
+  <header class="detail-head card tone-{{$c.Tone}}" data-card="{{$c.Name}}" data-state="{{$c.State}}" data-attention="{{if $c.Attention}}true{{else}}false{{end}}">
+    <div class="card-id">
+      <h1 class="card-name" data-field="name">{{$c.Name}}</h1>
+      <span class="badge" data-field="badge">{{$c.Badge}}</span>
+    </div>
+    <div class="card-body">
+      <p class="card-status" data-field="status" aria-live="polite">{{$c.Status}}</p>
+      <p class="card-jev" data-field="jev"{{if not $c.Jev}} hidden{{end}}>{{$c.Jev}}</p>
+      <div class="card-actions">
+        <button type="button" class="button primary" data-action="step-in-confirm"{{if $d.Blocked}} disabled aria-describedby="detail-blocked"{{end}}>{{text "StepInNow"}}</button>
+        <button type="button" class="button" data-action="keep-waiting" data-name="{{$c.Name}}"{{if not $c.CanKeepWaiting}} hidden{{end}}>{{text "KeepWaiting"}}</button>
+        <button type="button" class="button" data-action="rehearse" data-name="{{$c.Name}}"{{if $d.Blocked}} disabled aria-describedby="detail-blocked"{{end}}>{{text "RunRehearsal"}}</button>
+        <button type="button" class="button" data-action="stop-open">{{text "StopWatching"}}</button>
+        <a class="button" data-field="incident" href="{{if $c.IncidentID}}/incidents/{{$c.IncidentID}}{{end}}"{{if not $c.IncidentID}} hidden{{end}}>{{text "OpenIncident"}}</a>
+        <a class="plain-link" data-field="flystatus" href="{{text "FlyStatusURL"}}"{{if ne $c.State "platform_trouble"}} hidden{{end}}>{{text "FlyStatus"}}</a>
+        <p class="action-note" data-field="note" aria-live="polite"></p>
+      </div>
+      {{if $d.Blocked}}<p class="blocked" id="detail-blocked">{{inline $d.Blocked}} <a href="/setup">{{text "NavSetup"}}</a></p>{{end}}
+      <ul class="card-foot" data-field="footer">{{range $c.Footer}}<li>{{.}}</li>{{end}}</ul>
+    </div>
+  </header>
+
+  {{with $det.StepIn}}{{template "stepin" .}}{{end}}
+
+  <div class="detail-grid">
+    <section class="panel" aria-labelledby="timeline-title">
+      <h2 id="timeline-title">{{text "Timeline"}}</h2>
+      <p class="muted" data-field="timeline-empty"{{if $det.Timeline}} hidden{{end}}>{{text "TimelineEmpty"}}</p>
+      {{template "timeline" $det.Timeline}}
+    </section>
+
+    <section class="panel" aria-labelledby="signals-title">
+      <h2 id="signals-title">{{text "Signals"}}</h2>
+      {{if $det.Signals}}
+      <ul class="signals">
+        {{- range $i, $s := $det.Signals}}
+        <li class="signal">
+          <h3>{{$s.Name}}</h3>
+          {{sparkline $s $i}}
+          <p class="signal-summary" id="signal-{{$i}}">{{$s.Summary}}</p>
+        </li>
+        {{- end}}
+      </ul>
+      {{else}}<p class="muted">{{text "SignalsEmpty"}}</p>{{end}}
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="saves-title">
+    <h2 id="saves-title">{{text "Saves"}}</h2>
+    {{if $det.Saves}}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">#</th><th scope="col">{{text "ColKind"}}</th><th scope="col" class="num">{{text "ColFiles"}}</th><th scope="col" class="num">{{text "ColSize"}}</th><th scope="col">{{text "ColTime"}}</th><th scope="col">{{text "ColStatus"}}</th><th scope="col">Box</th></tr></thead>
+        <tbody>
+          {{- range $det.Saves}}
+          <tr><td class="num">#{{.Seq}}</td><td>{{.Kind}}</td><td class="num">{{count .Files}}</td><td class="num">{{bytes .Bytes}}</td><td>{{timeTag .At "time"}}</td><td>{{.Status}}</td><td>{{if .BoxLink}}<a href="{{.BoxLink}}">{{text "OpenInBox"}}</a>{{end}}</td></tr>
+          {{- end}}
+        </tbody>
+      </table>
+    </div>
+    {{else}}<p class="muted">{{text "SavesEmpty"}}</p>{{end}}
+  </section>
+
+  <div class="detail-grid">
+    <section class="panel" aria-labelledby="standby-title">
+      <h2 id="standby-title">{{text "Standby"}}</h2>
+      <dl class="facts">
+        <dt>{{text "ColName"}}</dt><dd>{{$d.Standby}}</dd>
+        <dt>{{text "ColState"}}</dt><dd>{{$det.Standby.State}}</dd>
+        <dt>{{text "ColPackages"}}</dt><dd>{{count $det.Standby.Packages}}</dd>
+        <dt>{{text "ColRefreshed"}}</dt><dd>{{with timeTag $det.Standby.LastRefreshed "datetime"}}{{.}}{{else}}{{text "NotYet"}}{{end}}</dd>
+      </dl>
+    </section>
+
+    <section class="panel" aria-labelledby="rehearsals-title">
+      <h2 id="rehearsals-title">{{text "Rehearsals"}}</h2>
+      {{if $det.Rehearsals}}
+      <ul class="rows">
+        {{- range $det.Rehearsals}}
+        <li><a href="/rehearsals/{{.ID}}">{{timeTag .At "datetime"}}</a> <span class="row-status" data-status="{{.Status}}">{{.Status}}</span> <span>{{.Summary}}</span></li>
+        {{- end}}
+      </ul>
+      {{else}}<p class="muted">{{text "RehearsalsEmpty"}}</p>{{end}}
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="never-title">
+    <h2 id="never-title">{{text "NeverCopied"}}</h2>
+    {{if $det.Skipped}}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">{{text "Path"}}</th><th scope="col">{{text "ColReason"}}</th></tr></thead>
+        <tbody>{{range $det.Skipped}}<tr><td><code>{{.Path}}</code></td><td>{{.Reason}}</td></tr>{{end}}</tbody>
+      </table>
+    </div>
+    {{else}}<p class="muted">{{text "NeverCopiedNone"}}</p>{{end}}
+    {{if $det.Redacted}}
+    <h3>{{text "Redacted"}}</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">{{text "Path"}}</th><th scope="col">{{text "ColReason"}}</th></tr></thead>
+        <tbody>{{range $det.Redacted}}<tr><td><code>{{.Path}}</code></td><td>{{.Reason}}</td></tr>{{end}}</tbody>
+      </table>
+    </div>
+    {{end}}
+  </section>
+
+  <section class="panel" aria-labelledby="sprite-settings-title">
+    <h2 id="sprite-settings-title">{{text "SpriteSettings"}}</h2>
+    <form class="settings-form" data-form="sprite-settings" data-name="{{$c.Name}}" novalidate>
+      <label class="inline-field">{{text "PickerSaveBefore"}} <input type="number" name="save_interval_s" min="15" max="300" step="1" value="{{$det.Settings.SaveIntervalS}}" inputmode="numeric" aria-describedby="detail-interval-hint"> {{text "PickerSaveAfter"}}</label>
+      <p class="hint" id="detail-interval-hint">{{text "PickerIntervalHint"}}</p>
+      <fieldset class="choice">
+        <legend>{{text "PickerWhenLegend"}}</legend>
+        <label><input type="radio" name="auto_step_in" value="true"{{if $det.Settings.AutoStepIn}} checked{{end}}> {{text "PickerOnItsOwn"}}</label>
+        <label><input type="radio" name="auto_step_in" value="false"{{if not $det.Settings.AutoStepIn}} checked{{end}}> {{text "PickerAskFirst"}}</label>
+      </fieldset>
+      <label class="block-label" for="detail-skip">{{text "PickerSkip"}}</label>
+      <textarea id="detail-skip" name="skip_paths" rows="3" spellcheck="false" autocomplete="off">{{lines $det.Settings.SkipPaths}}</textarea>
+      <label class="block-label" for="detail-allow">{{text "AllowPaths"}}</label>
+      <textarea id="detail-allow" name="allow_paths" rows="2" spellcheck="false" autocomplete="off" aria-describedby="detail-allow-warning">{{lines $det.Settings.AllowPaths}}</textarea>
+      <p class="hint warn" id="detail-allow-warning">{{text "AllowWarning"}}</p>
+      <fieldset class="choice">
+        <legend>{{text "PickerRehearse"}}</legend>
+        <label><input type="radio" name="rehearse" value="daily_if_used"{{if or (eq $det.Settings.Rehearse "daily_if_used") (eq $det.Settings.Rehearse "")}} checked{{end}}> {{text "PickerDaily"}}</label>
+        <label><input type="radio" name="rehearse" value="weekly"{{if eq $det.Settings.Rehearse "weekly"}} checked{{end}}> {{text "PickerWeekly"}}</label>
+        <label><input type="radio" name="rehearse" value="manual"{{if eq $det.Settings.Rehearse "manual"}} checked{{end}}> {{text "PickerManual"}}</label>
+      </fieldset>
+      <div class="form-actions">
+        <button type="submit" class="button primary">{{text "Save"}}</button>
+        <p class="form-result" data-field="result" aria-live="polite" data-ok="{{text "Saved"}}"></p>
+      </div>
+    </form>
+  </section>
+</div>
+
+<dialog class="dialog" id="stepin-dialog" aria-labelledby="stepin-confirm-text">
+  <form method="dialog" class="dialog-form" data-form="step-in" data-name="{{$c.Name}}">
+    <p class="dialog-question" id="stepin-confirm-text">{{$d.ConfirmText}}</p>
+    <p class="form-error" data-field="error" role="alert" hidden></p>
+    <div class="dialog-actions">
+      <button type="submit" class="button primary">{{text "StepInNow"}}</button>
+      <button type="button" class="button" data-action="dialog-close" autofocus>{{text "Cancel"}}</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dialog" id="stop-dialog" aria-labelledby="stop-title">
+  <form method="dialog" class="dialog-form" data-form="stop" data-name="{{$c.Name}}" data-standby="{{$d.Standby}}" data-mismatch="{{text "StopMismatch"}}" novalidate>
+    <h2 id="stop-title">{{printf (text "StopTitle") $c.Name}}</h2>
+    <p>{{text "StopBody"}}</p>
+    <label class="block-label" for="stop-standby">{{printf (text "StopStandby") $d.Standby}}</label>
+    <input id="stop-standby" name="delete_standby_confirm" autocomplete="off" spellcheck="false" autocapitalize="off">
+    <label class="block-label" for="stop-saves">{{printf (text "StopSaves") $c.Name}}</label>
+    <input id="stop-saves" name="delete_saves_confirm" autocomplete="off" spellcheck="false" autocapitalize="off">
+    <p class="form-error" data-field="error" role="alert" hidden></p>
+    <div class="dialog-actions">
+      <button type="submit" class="button primary">{{text "StopWatching"}}</button>
+      <button type="button" class="button" data-action="dialog-close" autofocus>{{text "Cancel"}}</button>
+    </div>
+  </form>
+</dialog>
+{{end}}

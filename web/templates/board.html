@@ -1,0 +1,30 @@
+{{define "content"}}{{$d := .Data}}
+<div class="board" data-board data-events="/api/v1/events"{{if $d.Loading}} data-loading{{end}}{{if $d.Error}} data-retry{{end}}>
+  <section class="hero" data-field="hero" aria-labelledby="hero-title"{{if not $d.Empty}} hidden{{end}}>
+    <h1 id="hero-title">{{text "HeroTitle"}}</h1>
+    <p class="lede">{{text "HeroBody"}}</p>
+    {{template "watchbutton" (watchButton $d.WatchBlocked "watch-blocked-hero")}}
+    <p class="empty">{{text "BoardEmpty"}}</p>
+  </section>
+
+  <div class="board-head" data-field="head"{{if $d.Empty}} hidden{{end}}>
+    <h1>{{text "BoardTitle"}}</h1>
+    {{template "watchbutton" (watchButton $d.WatchBlocked "watch-blocked-head")}}
+  </div>
+
+  {{if $d.Board.Banner}}<p class="notice" role="status">{{$d.Board.Banner}}</p>{{end}}
+  {{if $d.Board.ScanMode}}<p class="notice">{{text "ScanMode"}}</p>{{end}}
+  <p class="notice is-error" data-field="error" aria-live="polite"{{if not $d.Error}} hidden{{end}}>{{$d.Error}}</p>
+
+  <div class="loading" data-field="loading"{{if not $d.Loading}} hidden{{end}}>
+    <p class="muted" aria-live="polite">{{text "BoardLoading"}}</p>
+    {{template "skeleton"}}
+  </div>
+
+  <div class="cards" data-field="cards">
+    {{- range $d.Board.Cards}}{{template "card" (card . false)}}{{end}}
+  </div>
+  <template data-field="card-template">{{template "card" (card emptyCard false)}}</template>
+</div>
+{{template "watchdialog"}}
+{{end}}

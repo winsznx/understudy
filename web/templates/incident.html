@@ -1,0 +1,66 @@
+{{define "content"}}{{$d := .Data}}{{$i := $d.Incident}}
+<div class="incident" data-incident="{{$i.ID}}" data-events="/api/v1/events">
+  <header class="page-head">
+    <h1>{{printf (text "IncidentTitle") $i.Old}}</h1>
+    <p class="lede">{{printf (text "IncidentLede") $i.Old}} {{timeTag $i.FrozeAt "datetime"}}.</p>
+  </header>
+
+  {{if $i.Summary}}
+  <section class="panel" aria-labelledby="summary-title">
+    <h2 id="summary-title">{{text "WhatHappened"}}</h2>
+    <ul class="plain-list">{{range $i.Summary}}<li>{{inline .}}</li>{{end}}</ul>
+  </section>
+  {{end}}
+
+  {{if $i.StepIn.Steps}}{{template "stepin" $i.StepIn}}{{end}}
+
+  <div class="detail-grid">
+    <section class="panel carried" aria-labelledby="carried-title">
+      <h2 id="carried-title">{{text "CarriedOver"}}</h2>
+      <ul class="plain-list">{{range $i.CarriedOver}}<li>{{inline .}}</li>{{end}}</ul>
+    </section>
+    <section class="panel not-carried" aria-labelledby="not-carried-title">
+      <h2 id="not-carried-title">{{text "NotCarriedOver"}}</h2>
+      <ul class="plain-list">{{range $i.NotCarriedOver}}<li>{{inline .}}</li>{{end}}</ul>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="report-title" data-report="{{$i.ReportID}}">
+    <div class="panel-head">
+      <h2 id="report-title">{{text "ReportDraft"}}</h2>
+      {{if $d.DraftedBy}}<p class="muted">{{$d.DraftedBy}}</p>{{end}}
+    </div>
+    <div class="report">{{$d.ReportHTML}}</div>
+    <pre class="markdown-source" data-field="markdown" hidden>{{$i.ReportMarkdown}}</pre>
+    <div class="form-actions">
+      <button type="button" class="button" data-action="copy-report" data-ok="{{text "Copied"}}">{{text "CopyReport"}}</button>
+      {{if and $i.ForumConnected (not $i.PostedURL)}}<button type="button" class="button primary" data-action="post-open" data-report="{{$i.ReportID}}">{{text "PostToForum"}}</button>{{end}}
+      <button type="button" class="button" data-action="download-report" data-filename="INCIDENT.md">{{text "DownloadIncident"}}</button>
+      <p class="form-result" data-field="result" aria-live="polite"></p>
+    </div>
+    {{if $i.PostedURL}}<p class="posted">{{text "Posted"}} <a href="{{$i.PostedURL}}">{{$i.PostedURL}}</a></p>{{end}}
+    {{if not $i.ForumConnected}}<p class="muted">{{text "ForumNotConnected"}} <a href="{{text "ForumURL"}}">{{text "ForumLink"}}</a></p>{{end}}
+  </section>
+
+  <section class="panel" aria-labelledby="old-title">
+    <h2 id="old-title">{{text "OldSprite"}}</h2>
+    <p>{{inline $i.OldSpriteNote}}</p>
+    {{if $i.DestroyCommand}}<pre class="command"><code>{{$i.DestroyCommand}}</code></pre>{{end}}
+  </section>
+</div>
+
+{{if and $i.ForumConnected (not $i.PostedURL)}}
+<dialog class="dialog wide" id="post-dialog" aria-labelledby="post-title">
+  <form method="dialog" class="dialog-form" data-form="post" data-report="{{$i.ReportID}}" data-posted="{{text "Posted"}}">
+    <h2 id="post-title">{{$d.PostConfirm}}</h2>
+    <pre class="preview" tabindex="0" aria-label="{{text "ReportDraft"}}">{{$i.ReportMarkdown}}</pre>
+    <p class="form-error" data-field="error" role="alert" hidden></p>
+    <p class="form-result" data-field="result" aria-live="polite"></p>
+    <div class="dialog-actions">
+      <button type="submit" class="button primary" data-field="submit" disabled>{{text "Post"}}</button>
+      <button type="button" class="button" data-action="dialog-close" autofocus>{{text "Cancel"}}</button>
+    </div>
+  </form>
+</dialog>
+{{end}}
+{{end}}
