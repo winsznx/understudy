@@ -297,7 +297,7 @@ func (b *Backend) Settings(ctx context.Context) (view.Settings, error) {
 	return view.Settings{
 		PushoverKeyMasked: "u••••••••••••••••••••••••••••3k", QuietFrom: "23:00", QuietTo: "07:00",
 		DefaultSaveInterval: 30, NeverCopyDefaults: saveset.NeverCopyDisplay(), BoxRoot: "Understudy",
-		ReportModel: "gemma4:31b", LastKeeperBackup: "Keeper backups: last backed up to Box 14:00",
+		ReportModel: "gpt-oss:120b", LastKeeperBackup: "Keeper backups: last backed up to Box 14:00",
 	}, nil
 }
 

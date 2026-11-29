@@ -17,7 +17,7 @@ import (
 
 // DefaultModel is the name used in Ollama's own docs example; the real
 // choice is made from Tags at build time (V-12).
-const DefaultModel = "gemma4:31b"
+const DefaultModel = "gpt-oss:120b"
 
 // Timeout is the report step's limit (F12 AC3).
 const Timeout = 30 * time.Second

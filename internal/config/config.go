@@ -49,7 +49,7 @@ func Load() (Config, error) {
 		DataDir:             env("UNDERSTUDY_DATA_DIR", "/home/sprite/.understudy"),
 		BoxRoot:             env("UNDERSTUDY_BOX_ROOT", "Understudy"),
 		DefaultSaveInterval: interval,
-		OllamaModel:         env("UNDERSTUDY_OLLAMA_MODEL", "gemma4:31b"),
+		OllamaModel:         env("UNDERSTUDY_OLLAMA_MODEL", "gpt-oss:120b"),
 		PublicURL:           os.Getenv("UNDERSTUDY_PUBLIC_URL"),
 		KeeperName:          env("UNDERSTUDY_KEEPER_NAME", "understudy-keeper"),
 		SpritesToken:        os.Getenv("UNDERSTUDY_SPRITES_TOKEN"),
