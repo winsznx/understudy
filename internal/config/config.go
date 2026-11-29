@@ -4,9 +4,12 @@ package config
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/winsznx/understudy/internal/gateway"
@@ -41,7 +44,7 @@ func Load() (Config, error) {
 	if interval < 15*time.Second || interval > 300*time.Second {
 		return Config{}, fmt.Errorf("UNDERSTUDY_DEFAULT_SAVE_INTERVAL must be between 15s and 300s, got %s", interval)
 	}
-	return Config{
+	cfg := Config{
 		Listen:              env("UNDERSTUDY_LISTEN", ":8080"),
 		DataDir:             env("UNDERSTUDY_DATA_DIR", "/home/sprite/.understudy"),
 		BoxRoot:             env("UNDERSTUDY_BOX_ROOT", "Understudy"),
@@ -58,7 +61,34 @@ func Load() (Config, error) {
 			gateway.RolePushover:  os.Getenv("UNDERSTUDY_CONN_PUSHOVER"),
 			gateway.RoleDiscourse: os.Getenv("UNDERSTUDY_CONN_DISCOURSE"),
 		},
-	}, nil
+	}
+	if cfg.SpritesToken == "" {
+		token, err := readTokenFile(cfg.SpritesTokenPath())
+		if err != nil {
+			return Config{}, err
+		}
+		cfg.SpritesToken = token
+	}
+	return cfg, nil
+}
+
+// SpritesTokenPath holds the Sprites token for the V-1 fallback. The
+// platform refuses a Custom API connector whose base URL is the Sprites API
+// ("blocked: base URL targets the Sprites API itself", checked 2026-11-29),
+// so the keeper calls the API directly. The token lives in this 0600 file
+// rather than the service env, because service env is readable through the
+// Sprites API.
+func (c Config) SpritesTokenPath() string { return filepath.Join(c.DataDir, "sprites.token") }
+
+func readTokenFile(path string) (string, error) {
+	b, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("reading %s: %w", path, err)
+	}
+	return strings.TrimSpace(string(b)), nil
 }
 
 // DBPath is the keeper database's location.

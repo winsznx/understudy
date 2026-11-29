@@ -11,9 +11,11 @@
 - **Delete a save you didn't delete.** Retention only touches
   `/<root>/<sprite>__<id>/saves/` and always keeps the newest base save
   (property-tested in `internal/retention`).
-- **Keep a key in a Sprite.** Box, TypeSafe, Ollama Cloud, Pushover, Discourse
-  and the Sprites API are all reached through connectors. A gateway call made
-  from outside a Sprite gets 401.
+- **Keep a third-party key in a Sprite.** Box, TypeSafe, Ollama Cloud,
+  Pushover and Discourse are all reached through connectors, and a gateway
+  call made from outside a Sprite gets 401. The one exception is the Sprites
+  API itself: the platform refuses a connector pointing at it, so the keeper
+  (and only the keeper) holds a Sprites token, in a 0600 file.
 - **Post anything for you.** The forum post needs your click and a confirm
   dialog that shows the exact text and destination.
 

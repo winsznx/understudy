@@ -6,6 +6,10 @@
 #   scripts/setup-connectors.sh            create or update the key connectors, print the Box sign-in link
 #   scripts/setup-connectors.sh --policies set access policies on connectors made in the dashboard (Box)
 #
+# The Sprites API itself can't be a connector (the platform refuses one
+# pointing at its own API), so the keeper's Sprites token is written to the
+# keeper separately; see docs/connectors.md.
+#
 # It reads keys from .env and sends them on stdin, so they never appear on
 # screen, in shell history or in the process list. It prints only connector
 # names, IDs and HTTP statuses. Empty keys are skipped.
@@ -60,7 +64,7 @@ set_policies() {
   printf '%s' "$list" | jq -r '.connections[] | "\(.id) \(.provider)"' | while read -r id provider; do
     case "$provider" in
       box|pushover) pol=$policy_shared ;;
-      custom_api|typesafe|ollama|discourse) pol=$policy_keeper ;;
+      typesafe|ollama|discourse) pol=$policy_keeper ;;
       *) continue ;;
     esac
     reply=$(jq -n --argjson pol "$pol" '{access_policy:$pol}' | api PUT "/v1/oauth/connections/$id")
@@ -71,22 +75,6 @@ set_policies() {
 if [ "${1:-}" = "--policies" ]; then
   set_policies
   exit 0
-fi
-
-token=$(value UNDERSTUDY_SPRITES_TOKEN)
-if [ -z "$token" ]; then
-  say "- Sprites API skipped: UNDERSTUDY_SPRITES_TOKEN is empty in .env"
-else
-  report "Sprites API" "$(jq -n --arg t "$token" --argjson pol "$policy_keeper" '{
-      name: "sprites-api",
-      base_api_url: "https://api.sprites.dev",
-      access_token: $t,
-      auth_method: "header",
-      auth_header_prefix: "Bearer",
-      test_url: "https://api.sprites.dev/v1/sprites",
-      description: "Understudy keeper: watch Sprites, build standbys, step in",
-      access_policy: $pol
-    }' | api POST /v1/oauth/connections/custom_api)"
 fi
 
 api_key_connector typesafe "TypeSafe (Jev)" UNDERSTUDY_SETUP_TYPESAFE_KEY "$policy_keeper"

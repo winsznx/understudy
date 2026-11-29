@@ -65,7 +65,7 @@ the report, and you send it.
 |---|---|---|
 | Runs the agent and its board | Sprite Service `keeper` with `--http-port 8080`, public URL with its own sign-in | [cmd/keeper](cmd/keeper), [internal/web](internal/web) |
 | Runs the helper on each watched Sprite | Sprite Service `understudy`, filesystem API to install it | [cmd/helper](cmd/helper), [internal/keeper](internal/keeper) |
-| Watching, probing, building standbys, stepping in | Sprites API through a **Custom API connector** | [internal/sprites](internal/sprites), [internal/gateway](internal/gateway) |
+| Watching, probing, building standbys, stepping in | Sprites API, called directly by the keeper (the platform refuses a connector to its own API) | [internal/sprites](internal/sprites), [internal/gateway](internal/gateway) |
 | Saves and restores | **Box connector** | [internal/box](internal/box), [internal/pack](internal/pack), [internal/restore](internal/restore) |
 | Frozen or busy? | **TypeSafe connector** (Jev) | [internal/jev](internal/jev), [internal/decide](internal/decide) |
 | The support report | **Ollama Cloud connector** | [internal/ollama](internal/ollama), [internal/report](internal/report) |
@@ -83,12 +83,13 @@ been run yet**, so this README makes no timing claims.
 
 ## Install and run
 
-1. Create the connectors in the Fly dashboard, as in [docs/connectors.md](docs/connectors.md).
+1. Create the connectors (Box, TypeSafe, Ollama Cloud, Pushover) as in [docs/connectors.md](docs/connectors.md), or put their keys in `.env` and run `scripts/setup-connectors.sh`.
 2. Then:
 
 ```bash
 sprite create understudy-keeper --label understudy-keeper --label understudy-box --skip-console
 sprite exec -s understudy-keeper -- bash -c "curl -fsSL https://raw.githubusercontent.com/winsznx/understudy/main/scripts/install-keeper.sh | bash"
+sprite exec -s understudy-keeper --stdin -- bash -c 'umask 077; cat > ~/.understudy/sprites.token' < sprites-token.txt
 sprite exec -s understudy-keeper -- understudy login
 # open the printed link, then: Watch a Sprite
 sprite config update --label understudy-watched --label understudy-box mason   # only if the board asks
@@ -111,7 +112,7 @@ decision rules, the save format and the step-in state machine.
 - Never copied: `~/.ssh/`, `~/.aws/`, `~/.claude/.credentials.json`, `~/.codex/auth.json`,
   other agents' credential files, `.env` files, keys and more. Every other file up to 5 MiB is
   scanned for secrets before upload. Claude transcripts are saved with secrets removed.
-- No API key lives in any Sprite. Connectors hold them.
+- No third-party key lives in any Sprite; connectors hold them. The keeper alone holds a Sprites token, in a 0600 file, because the platform won't proxy its own API.
 - The only Sprites Understudy deletes are its own `understudy-drill-*` rehearsal Sprites,
   enforced in code.
 

@@ -14,12 +14,24 @@ When a policy lists both a name prefix and labels, a Sprite has to match both.
 
 | Connector | Type | What you enter | Access policy | Understudy uses it for |
 |---|---|---|---|---|
-| Sprites API | Custom API | `base_api_url` `https://api.sprites.dev`, `auth_method` `header`, `auth_header_prefix` `Bearer`, `access_token` a Sprites token for your org, `test_url` `https://api.sprites.dev/v1/sprites` | labels: `understudy-keeper` | Listing Sprites, probes, creating the standby, exec, installing the helper, services, checkpoints, labels |
 | Box | OAuth | Authorize your Box account. Box asks for read-write even for downloads. | labels: `understudy-box` | Saves and restores, `STATE.md`, incident reports, keeper backups |
 | TypeSafe (Jev) | API key | Your TypeSafe API key | labels: `understudy-keeper` | Deciding whether a Sprite is frozen, busy, asleep or hit by platform trouble |
 | Ollama Cloud | API key | Your Ollama API key | labels: `understudy-keeper` | Drafting the support report |
 | Pushover | API key | A Pushover application token. Your user key goes in Understudy's Settings. | labels: `understudy-box` | Phone notifications, from the keeper and from helpers when the keeper is down |
 | Discourse (optional) | User API key | A community.fly.io user API key | labels: `understudy-keeper` | **Post to the Fly forum…**, only when you click it and confirm |
+
+**The Sprites API is not a connector.** The platform refuses a Custom API
+connector whose base URL is the Sprites API ("blocked: base URL targets the
+Sprites API itself"). So the keeper calls `https://api.sprites.dev` directly
+with a Sprites token for your org, which it keeps in
+`/home/sprite/.understudy/sprites.token` (mode 0600) on the keeper Sprite
+only. It's not in the service env, because service env is readable through
+the API. Create the token in the Fly dashboard (your org, Sprites, Tokens)
+and write it on the keeper with:
+
+```bash
+sprite exec -s understudy-keeper --stdin -- bash -c 'umask 077; cat > ~/.understudy/sprites.token' < token.txt
+```
 
 Understudy adds the label `understudy-box` to the keeper and to every watched,
 standby and rehearsal Sprite. Box and Pushover use that label because a
@@ -30,11 +42,10 @@ The keeper finds connectors by calling `GET /v1/gateway/list` at startup and
 when you press **Check connectors again**. To pin a specific connection, set the
 matching `UNDERSTUDY_CONN_*` variable (see `.env.example`).
 
-## What each connector is allowed to do
+## Never deleting a watched Sprite
 
-The Sprites API connector can reach every Sprites API path, because the
-platform's endpoint rules match paths, not methods. So "never delete a watched
-Sprite" can't be enforced by the connector. Understudy enforces it in code:
+The keeper's Sprites token can call every Sprites API path. So "never delete
+a watched Sprite" is enforced in code:
 the only delete call refuses any name that doesn't start with
 `understudy-drill-`, before any request is sent. See
 [security.md](security.md).
