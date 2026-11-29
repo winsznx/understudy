@@ -39,9 +39,11 @@ const RootFolderID = "0"
 // DefaultRoot is Understudy's top folder name in the owner's Box.
 const DefaultRoot = "Understudy"
 
-// DefaultUploadPrefix is the guessed sub-path for upload.box.com/api/2.0
-// under the Box connector (V-2). Replace it with what the connector's
-// usage_snippet shows once known.
+// DefaultAPIPrefix is the API host's path under the connector (V-2).
+const DefaultAPIPrefix = "/2.0"
+
+// DefaultUploadPrefix is upload.box.com/api/2.0 under the Box connector,
+// as its usage_snippet shows: "$BOX_GATEWAY/upload/files/content" (V-2).
 const DefaultUploadPrefix = "/upload"
 
 // uploadTimeout is set explicitly on upload calls because UploadRole may be
@@ -61,6 +63,8 @@ type Client struct {
 	UploadRole gateway.Role
 	// UploadPrefix is prepended to upload-host paths such as /files/content.
 	UploadPrefix string
+	// APIPrefix is prepended to API-host paths such as /folders/0/items.
+	APIPrefix string
 
 	mu      sync.Mutex
 	folders map[string]string
@@ -73,6 +77,7 @@ func New(gw *gateway.Client) *Client {
 		Root:         DefaultRoot,
 		UploadRole:   gateway.RoleBox,
 		UploadPrefix: DefaultUploadPrefix,
+		APIPrefix:    DefaultAPIPrefix,
 		folders:      map[string]string{"/": RootFolderID},
 	}
 }
@@ -216,7 +221,7 @@ func (c *Client) createFolder(ctx context.Context, parentID, name string) (strin
 	if err != nil {
 		return "", err
 	}
-	resp, err := c.gw.Do(ctx, gateway.RoleBox, gateway.Request{
+	resp, err := c.api(ctx, gateway.Request{
 		Method: http.MethodPost,
 		Path:   "/folders",
 		Query:  url.Values{"fields": {"id,type,name"}},
@@ -440,7 +445,7 @@ func sha1Hex(b []byte) string {
 // MaxDownload bytes arrive, matching the connector's per-response cap so a
 // truncated part is never mistaken for a whole one. The caller closes it.
 func (c *Client) Download(ctx context.Context, fileID string) (io.ReadCloser, error) {
-	resp, err := c.gw.Do(ctx, gateway.RoleBox, gateway.Request{
+	resp, err := c.api(ctx, gateway.Request{
 		Path:   "/files/" + url.PathEscape(fileID) + "/content",
 		Stream: true,
 	})
@@ -540,7 +545,7 @@ func (c *Client) Delete(ctx context.Context, typ ItemType, id, p string) error {
 	if typ == TypeFolder {
 		req.Query = url.Values{"recursive": {"true"}}
 	}
-	_, err := c.gw.Do(ctx, gateway.RoleBox, req)
+	_, err := c.api(ctx, req)
 	return err
 }
 
@@ -579,8 +584,16 @@ func (c *Client) Usage(ctx context.Context) (int64, error) {
 	return f.Size, nil
 }
 
+// api sends a request to the Box API host. The connector's base URL is
+// Box's root, so API paths need the /2.0 prefix (its usage_snippet, read
+// live 2026-11-30: "$BOX_GATEWAY/2.0/folders/0/items").
+func (c *Client) api(ctx context.Context, req gateway.Request) (*gateway.Response, error) {
+	req.Path = strings.TrimRight(c.APIPrefix, "/") + req.Path
+	return c.gw.Do(ctx, gateway.RoleBox, req)
+}
+
 func (c *Client) getJSON(ctx context.Context, req gateway.Request, v any) error {
-	resp, err := c.gw.Do(ctx, gateway.RoleBox, req)
+	resp, err := c.api(ctx, req)
 	if err != nil {
 		return err
 	}

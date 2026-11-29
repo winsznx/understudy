@@ -411,6 +411,7 @@ func (b *fakeBox) itemJSON(it *boxItem) map[string]any {
 }
 
 func (b *fakeBox) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	r.URL.Path = strings.TrimPrefix(r.URL.Path, "/2.0")
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.log = append(b.log, r.Method+" "+r.URL.Path)

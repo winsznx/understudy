@@ -25,6 +25,15 @@ func newTestClient(t *testing.T, h http.HandlerFunc) (*Client, *atomic.Int32) {
 	var calls atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
+		// The live connector puts the API host under /2.0 and the upload host
+		// under /upload; every request must use one of them.
+		switch {
+		case strings.HasPrefix(r.URL.Path, "/2.0/"):
+			r.URL.Path = strings.TrimPrefix(r.URL.Path, "/2.0")
+		case strings.HasPrefix(r.URL.Path, "/upload/"), strings.HasPrefix(r.URL.Path, "/api/2.0/"):
+		default:
+			t.Errorf("Box request %s %s has neither the /2.0 nor the /upload prefix", r.Method, r.URL.Path)
+		}
 		h(w, r)
 	}))
 	t.Cleanup(srv.Close)
