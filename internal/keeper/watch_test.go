@@ -211,3 +211,15 @@ func TestEnvManifestIsWrittenToBox(t *testing.T) {
 		t.Fatalf("env folder holds %v", got)
 	}
 }
+
+func TestWatchAcceptsDemoSprites(t *testing.T) {
+	h := newHarness(t)
+	h.sp.add("understudy-demo-1", proto.LabelDemo)
+	if err := h.k.Watch(context.Background(), watchRequest("understudy-demo-1")); err != nil {
+		t.Fatalf("demo Sprites are watched on purpose: %v", err)
+	}
+	h.wait()
+	if h.sprite("understudy-demo-1").Name == "" {
+		t.Fatal("not watched")
+	}
+}

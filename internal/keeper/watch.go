@@ -385,11 +385,13 @@ func (k *Keeper) Watch(ctx context.Context, req view.WatchRequest) error {
 	return err
 }
 
-// refuseOwnName refuses standbys, drills and every understudy-* Sprite
-// (E25). The picker hides them; this is the API refusing as well.
+// refuseOwnName refuses standbys and drills (E25). Demo Sprites such as
+// understudy-demo-1 are watched on purpose, so the understudy- prefix alone
+// isn't a reason to refuse. The picker hides the rest; this is the API
+// refusing as well.
 func (k *Keeper) refuseOwnName(ctx context.Context, name string) error {
 	refusal := userErr("own_sprite", 400, fmt.Sprintf("%s is one of Understudy's own Sprites (a standby or a rehearsal drill), so it can't be watched.", name))
-	if strings.HasPrefix(name, "understudy-") {
+	if strings.HasPrefix(name, proto.DrillPrefix) {
 		return refusal
 	}
 	all, err := k.Store.ListWatchedSprites(ctx, true)

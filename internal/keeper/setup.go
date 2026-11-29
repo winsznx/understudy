@@ -321,7 +321,7 @@ func (k *Keeper) OrgSprites(ctx context.Context) ([]view.OrgSprite, error) {
 	}
 	out := []view.OrgSprite{}
 	for _, s := range list.Sprites {
-		if hidden[s.Name] || strings.HasPrefix(s.Name, "understudy-") || hasAny(s.Labels, proto.LabelStandby, proto.LabelKeeper, proto.LabelWatched) {
+		if hidden[s.Name] || strings.HasPrefix(s.Name, proto.DrillPrefix) || hasAny(s.Labels, proto.LabelStandby, proto.LabelKeeper, proto.LabelWatched) {
 			continue
 		}
 		out = append(out, view.OrgSprite{Name: s.Name, Status: s.Status, Labels: s.Labels, CreatedAt: s.CreatedAt})
