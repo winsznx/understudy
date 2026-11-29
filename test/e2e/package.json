@@ -1,0 +1,12 @@
+{
+  "name": "understudy-e2e",
+  "private": true,
+  "description": "Playwright end-to-end tests for the Understudy keeper's screens",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.1"
+  }
+}
