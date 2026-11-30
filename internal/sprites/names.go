@@ -56,12 +56,16 @@ func StandbyName(name string, n int) string {
 // mason-understudy-understudy.
 var standbyOf = regexp.MustCompile(`-understudy(-[0-9]+)?$`)
 
-// BaseName strips a trailing -understudy or -understudy-N.
+// BaseName strips every trailing -understudy or -understudy-N, so a chain
+// of step-ins keeps names like mason-understudy-3.
 func BaseName(name string) string {
-	if base := standbyOf.ReplaceAllString(name, ""); base != "" {
-		return base
+	for {
+		base := standbyOf.ReplaceAllString(name, "")
+		if base == "" || base == name {
+			return name
+		}
+		name = base
 	}
-	return name
 }
 
 // PickStandbyName returns the first standby candidate for which taken is

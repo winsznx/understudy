@@ -74,7 +74,7 @@ func TestStandbyOfAStandbyIsNumbered(t *testing.T) {
 	if err != nil || got != "mason-understudy-2" {
 		t.Fatalf("got %q, %v", got, err)
 	}
-	for in, want := range map[string]string{"mason": "mason", "mason-understudy": "mason", "mason-understudy-3": "mason", "understudy": "understudy"} {
+	for in, want := range map[string]string{"mason": "mason", "mason-understudy": "mason", "mason-understudy-3": "mason", "understudy": "understudy", "mason-understudy-understudy-2": "mason"} {
 		if got := BaseName(in); got != want {
 			t.Errorf("BaseName(%q) = %q, want %q", in, got, want)
 		}
