@@ -67,3 +67,16 @@ func TestDrillName(t *testing.T) {
 		t.Fatalf("long drill %s (%d)", long, len(long))
 	}
 }
+
+func TestStandbyOfAStandbyIsNumbered(t *testing.T) {
+	taken := map[string]bool{"mason-understudy": true}
+	got, err := PickStandbyName("mason-understudy", func(c string) (bool, error) { return taken[c], nil })
+	if err != nil || got != "mason-understudy-2" {
+		t.Fatalf("got %q, %v", got, err)
+	}
+	for in, want := range map[string]string{"mason": "mason", "mason-understudy": "mason", "mason-understudy-3": "mason", "understudy": "understudy"} {
+		if got := BaseName(in); got != want {
+			t.Errorf("BaseName(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

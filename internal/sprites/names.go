@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 
@@ -50,9 +51,23 @@ func StandbyName(name string, n int) string {
 	return FitName(name, fmt.Sprintf("%s-%d", standbySuffix, n))
 }
 
+// standbyOf matches a name that is already a standby name, so a standby
+// that took over gets mason-understudy-2 as its own standby rather than
+// mason-understudy-understudy.
+var standbyOf = regexp.MustCompile(`-understudy(-[0-9]+)?$`)
+
+// BaseName strips a trailing -understudy or -understudy-N.
+func BaseName(name string) string {
+	if base := standbyOf.ReplaceAllString(name, ""); base != "" {
+		return base
+	}
+	return name
+}
+
 // PickStandbyName returns the first standby candidate for which taken is
-// false.
+// false. Candidates are built from BaseName(name).
 func PickStandbyName(name string, taken func(string) (bool, error)) (string, error) {
+	name = BaseName(name)
 	for n := 1; n <= maxStandbyTries; n++ {
 		cand := StandbyName(name, n)
 		t, err := taken(cand)
