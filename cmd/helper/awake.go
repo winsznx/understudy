@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"flag"
 	"log/slog"
 	"time"
 
@@ -44,4 +45,21 @@ func holdAwake(ctx context.Context, log *slog.Logger, name string) func() {
 			log.Warn("couldn't release the awake hold", "task", name, "err", err)
 		}
 	}
+}
+
+// cmdHoldAwake keeps the Sprite running for a while, the way a console
+// session would. The keeper's simulated freeze uses it so the API keeps
+// reporting running while the helper is paused.
+func cmdHoldAwake(ctx context.Context, log *slog.Logger, args []string) error {
+	fs := flag.NewFlagSet("hold-awake", flag.ContinueOnError)
+	d := fs.Duration("for", 15*time.Minute, "how long to keep the Sprite running")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(ctx, *d)
+	defer cancel()
+	release := holdAwake(ctx, log, "understudy-hold")
+	defer release()
+	<-ctx.Done()
+	return nil
 }

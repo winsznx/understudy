@@ -83,6 +83,14 @@ func run(ctx context.Context, args []string, stdin io.Reader, out io.Writer) err
 		return watch(ctx, ctl, args[1:], out)
 	case "step-in":
 		return stepIn(ctx, ctl, args[1:], stdin, out)
+	case "simulate-freeze":
+		if len(args) != 3 || args[2] != "--i-understand-this-is-a-simulated-freeze" {
+			return errors.New("usage: understudy simulate-freeze <demo sprite> --i-understand-this-is-a-simulated-freeze")
+		}
+		if err := ctl.Do(ctx, "POST", "/simulate-freeze", map[string]string{"Name": args[1], "Confirm": args[1]}, nil); err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "Simulated freeze started on %s. Watch the board.\n", args[1])
 	case "pushover-user":
 		return pushoverUser(ctx, ctl, stdin, out)
 	case "restore-keeper":

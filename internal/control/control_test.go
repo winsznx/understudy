@@ -25,7 +25,8 @@ func (f *fake) StepInNow(_ context.Context, name, confirm string) (int64, error)
 func (f *fake) StepInView(context.Context, int64) (view.StepIn, error) {
 	return view.StepIn{ID: 9}, nil
 }
-func (f *fake) LoginURL(context.Context) (string, error) { return "https://k/auth/login?t=x", nil }
+func (f *fake) LoginURL(context.Context) (string, error)             { return "https://k/auth/login?t=x", nil }
+func (f *fake) SimulateFreeze(context.Context, string, string) error { return nil }
 func (f *fake) UpdateSettings(_ context.Context, u view.SettingsUpdate) error {
 	if u.PushoverKey != nil {
 		f.pushover = *u.PushoverKey

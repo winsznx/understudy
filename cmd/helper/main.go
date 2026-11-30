@@ -6,6 +6,7 @@
 //	understudy-helper restore --sprite-dir <box folder> [--until <seq>] [--verify-only] [--verify]
 //	understudy-helper manifest            print the environment manifest as JSON
 //	understudy-helper rebuild             rebuild skipped folders in the background
+//	understudy-helper hold-awake --for 15m   keep this Sprite running (demo simulated freeze)
 //	understudy-helper version
 package main
 
@@ -50,6 +51,8 @@ func main() {
 		err = cmdManifest(ctx, os.Stdout)
 	case "rebuild":
 		err = cmdRebuild(ctx, log, os.Args[2:])
+	case "hold-awake":
+		err = cmdHoldAwake(ctx, log, os.Args[2:])
 	case "version":
 		fmt.Println(version)
 	default:

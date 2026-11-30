@@ -32,6 +32,7 @@ type Backend interface {
 	StepInView(ctx context.Context, id int64) (view.StepIn, error)
 	LoginURL(ctx context.Context) (string, error)
 	UpdateSettings(ctx context.Context, u view.SettingsUpdate) error
+	SimulateFreeze(ctx context.Context, name, confirm string) error
 }
 
 type errorBody struct {
@@ -83,6 +84,18 @@ func Handler(b Backend) http.Handler {
 			return
 		}
 		writeJSON(w, http.StatusOK, map[string]string{"ok": "saved"})
+	})
+	mux.HandleFunc("POST /simulate-freeze", func(w http.ResponseWriter, r *http.Request) {
+		var req struct{ Name, Confirm string }
+		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req); err != nil {
+			fail(w, &view.UserError{Status: 400, Message: "bad request"})
+			return
+		}
+		if err := b.SimulateFreeze(r.Context(), req.Name, req.Confirm); err != nil {
+			fail(w, err)
+			return
+		}
+		writeJSON(w, http.StatusAccepted, map[string]string{"ok": "simulating"})
 	})
 	mux.HandleFunc("POST /watch", func(w http.ResponseWriter, r *http.Request) {
 		var req view.WatchRequest

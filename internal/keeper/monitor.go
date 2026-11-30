@@ -203,7 +203,7 @@ func (k *Keeper) evaluate(ctx context.Context, ws store.WatchedSprite, ev *evalu
 		var lastRunning time.Time
 		if e.RoundDue(k.Now()) {
 			e.BeginRound(k.Now())
-			results := k.probeRound(ctx, ws.Name)
+			results := k.probeRound(ctx, ws.Name, k.simulating(ctx, ws.ID))
 			for _, r := range results {
 				p := decide.Probe{Kind: decide.ProbeKind(r.Kind), StartedAt: r.At, Elapsed: r.Elapsed, OK: r.OK, Error: r.Error}
 				e.Observe(p)
@@ -332,10 +332,19 @@ func (k *Keeper) act(ctx context.Context, ws store.WatchedSprite, ev *evaluation
 	return false
 }
 
-func (k *Keeper) probeRound(ctx context.Context, name string) []sprites.ProbeResult {
+func (k *Keeper) probeRound(ctx context.Context, name string, simulated bool) []sprites.ProbeResult {
 	out := make([]sprites.ProbeResult, 3)
 	var wg sync.WaitGroup
-	for i, f := range []func(context.Context, string) sprites.ProbeResult{k.Sprites.ProbeGet, k.Sprites.ProbeExec, k.Sprites.ProbeCheckpoints} {
+	probes := []func(context.Context, string) sprites.ProbeResult{k.Sprites.ProbeGet, k.Sprites.ProbeExec, k.Sprites.ProbeCheckpoints}
+	if simulated {
+		probes[1] = func(ctx context.Context, _ string) sprites.ProbeResult {
+			return k.simulatedProbe(ctx, sprites.ProbeExec)
+		}
+		probes[2] = func(ctx context.Context, _ string) sprites.ProbeResult {
+			return k.simulatedProbe(ctx, sprites.ProbeCheckpoints)
+		}
+	}
+	for i, f := range probes {
 		wg.Add(1)
 		go func(i int, f func(context.Context, string) sprites.ProbeResult) {
 			defer wg.Done()
