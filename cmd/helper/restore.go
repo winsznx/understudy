@@ -282,7 +282,18 @@ func rebuiltFolder(lockfile string) string {
 // Virtualenvs are on the default skip list, so after a restore a
 // requirements.txt project has no .venv on disk to show it needs one.
 func rebuildOptions() envscan.RebuildOptions {
-	return envscan.RebuildOptions{WasSkipped: func(p string) bool {
+	home := "/home/sprite"
+	if cfg, err := loadConfig(false); err == nil {
+		home = cfg.Home
+	}
+	return envscan.RebuildOptions{Skip: func(p string, isDir bool) bool {
+		// Hidden folders at the top of home hold tools and caches (the
+		// preinstalled agents keep lockfiles there), not the owner's projects.
+		if isDir && filepath.Dir(p) == home && strings.HasPrefix(filepath.Base(p), ".") {
+			return true
+		}
+		return envscan.DefaultSkip(p, isDir)
+	}, WasSkipped: func(p string) bool {
 		switch filepath.Base(p) {
 		case ".venv", "venv":
 			return true
