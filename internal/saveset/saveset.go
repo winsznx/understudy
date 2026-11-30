@@ -249,6 +249,20 @@ func (w *walker) keepPrev(p, reason string) {
 	}
 }
 
+// preinstalledBin reports a versioned launcher in ~/.local/bin that comes
+// with every Sprite.
+func (s *Set) preinstalledBin(p, name string) bool {
+	if filepath.Dir(p) != filepath.Join(s.home, ".local", "bin") {
+		return false
+	}
+	for _, pre := range preinstalledBinPrefixes {
+		if strings.HasPrefix(name, pre) {
+			return true
+		}
+	}
+	return false
+}
+
 func skipDir(isDir bool) error {
 	if isDir {
 		return filepath.SkipDir
@@ -262,7 +276,7 @@ func (w *walker) visit(p string, d fs.DirEntry, links map[inode]string) error {
 		w.skip(p, ReasonNeverCopy)
 		return skipDir(isDir)
 	}
-	if underAny(p, w.set.skip) || (isDir && w.set.defaultSkip(p, d.Name())) {
+	if underAny(p, w.set.skip) || (isDir && w.set.defaultSkip(p, d.Name())) || (!isDir && slices.Contains(w.set.skipHome, p)) || w.set.preinstalledBin(p, d.Name()) {
 		w.skip(p, ReasonSkipFolder)
 		return skipDir(isDir)
 	}

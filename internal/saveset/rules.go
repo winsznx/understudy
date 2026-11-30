@@ -100,7 +100,33 @@ var skipFolderHome = []string{
 	".cargo/registry",
 	".rustup",
 	".local/share/uv",
+
+	// Coding agents Fly preinstalls on every Sprite (checked on a fresh
+	// Sprite, 2026-11-30: 2.4 GB of the 2.6 GB home). The standby has its
+	// own copies. Their launchers in ~/.local/bin are skipped too: a saved
+	// link to a version folder the standby doesn't have would break
+	// `claude --resume` there. Session files and settings are still saved.
+	".local/share/claude",
+	".local/share/cursor-agent",
+	".codex/packages",
+	".grok/downloads",
+	".grok/bin",
+	".pi/agent/bin",
+	".local/bin/agy",
+	".local/bin/copilot",
+	".local/bin/muse",
+	".local/bin/claude",
+	".local/bin/codex",
+	".local/bin/agent",
+	".local/bin/cursor-agent",
+	".local/bin/gemini",
+	".local/bin/grok",
+	".local/bin/pi",
 }
+
+// preinstalledBinPrefixes are versioned launchers in ~/.local/bin that come
+// with every Sprite, such as muse-bin-1.4.14-R7309.1.
+var preinstalledBinPrefixes = []string{"muse-bin-"}
 
 // claudeJSONKeys are the only top-level keys of ~/.claude.json that are
 // saved (F5 AC2). The rest includes the OAuth session.

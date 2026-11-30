@@ -430,3 +430,45 @@ func TestNewRejectsBadConfig(t *testing.T) {
 		t.Fatalf("defaults: home %s roots %v", s.Home(), s.Roots())
 	}
 }
+
+func TestPreinstalledAgentsAreNotSaved(t *testing.T) {
+	home := t.TempDir()
+	for _, f := range []string{
+		".local/share/claude/versions/2.1.319", ".local/share/cursor-agent/versions/x/cursor-agent",
+		".codex/packages/standalone/current/bin/codex", ".grok/downloads/grok.tgz", ".local/bin/agy",
+		".local/bin/muse-bin-1.4.14-R7309.1", ".codex/sessions/2026/11/30/rollout.jsonl", ".local/bin/myscript",
+	} {
+		full := filepath.Join(home, f)
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte("{}\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink(filepath.Join(home, ".local/share/claude/versions/2.1.319"), filepath.Join(home, ".local/bin/claude")); err != nil {
+		t.Fatal(err)
+	}
+	set, err := New(Config{Home: home, Roots: []string{home}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := set.Walk(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved := map[string]bool{}
+	for _, e := range res.Index.Entries() {
+		saved[e.Path] = true
+	}
+	for _, f := range []string{".local/share/claude/versions/2.1.319", ".local/bin/agy", ".local/bin/muse-bin-1.4.14-R7309.1", ".local/bin/claude", ".grok/downloads/grok.tgz"} {
+		if saved[filepath.Join(home, f)] {
+			t.Errorf("%s is preinstalled on every Sprite and shouldn't be saved", f)
+		}
+	}
+	for _, f := range []string{".codex/sessions/2026/11/30/rollout.jsonl", ".local/bin/myscript"} {
+		if !saved[filepath.Join(home, f)] {
+			t.Errorf("%s belongs to the owner and must be saved", f)
+		}
+	}
+}
