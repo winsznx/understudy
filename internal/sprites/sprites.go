@@ -98,6 +98,9 @@ type ListOptions struct {
 	Timeout time.Duration
 	// Attempts per page. Zero uses the gateway default.
 	Attempts int
+	// FirstPageOnly stops after one page, for health checks that only need
+	// to know the API answers.
+	FirstPageOnly bool
 }
 
 // ListResult holds every Sprite across all pages, plus the counters and
@@ -154,7 +157,7 @@ func (c *Client) List(ctx context.Context, opts ListOptions) (*ListResult, error
 		out.Sprites = append(out.Sprites, page.Sprites...)
 		out.Running, out.Warm, out.Cold = page.Running, page.Warm, page.Cold
 		out.RunningLimit, out.WarmLimit = page.RunningLimit, page.WarmLimit
-		if !page.HasMore {
+		if !page.HasMore || opts.FirstPageOnly {
 			return out, nil
 		}
 		next := page.NextContinuationToken

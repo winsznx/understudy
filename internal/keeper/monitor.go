@@ -378,7 +378,7 @@ func (k *Keeper) othersFailing(self int64) int {
 func (k *Keeper) checkList(ctx context.Context) {
 	cctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	_, err := k.Sprites.List(cctx, sprites.ListOptions{MaxResults: 1, Attempts: 1, Timeout: 10 * time.Second})
+	_, err := k.Sprites.List(cctx, sprites.ListOptions{MaxResults: 1, Attempts: 1, Timeout: 10 * time.Second, FirstPageOnly: true})
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	k.listOK, k.listAt = err == nil, k.Now()

@@ -65,7 +65,7 @@ func (k *Keeper) testCall(ctx context.Context, role gateway.Role) error {
 	var err error
 	switch role {
 	case gateway.RoleSprites:
-		_, err = k.Sprites.List(ctx, sprites.ListOptions{MaxResults: 1, Attempts: 1})
+		_, err = k.Sprites.List(ctx, sprites.ListOptions{MaxResults: 1, Attempts: 1, FirstPageOnly: true})
 	case gateway.RoleBox:
 		_, err = k.Box.CurrentUser(ctx)
 	case gateway.RoleTypeSafe:
