@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/winsznx/understudy/security/advisories/new
+    about: Report vulnerabilities privately. Please don't open a public issue.
+  - name: Sprites platform trouble
+    url: https://community.fly.io
+    about: A Sprite that froze or won't boot is for Fly.io support. If you run Understudy, it drafts the report for you.

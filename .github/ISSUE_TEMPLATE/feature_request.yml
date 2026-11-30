@@ -1,0 +1,36 @@
+name: Feature request
+description: Something Understudy should do that it doesn't.
+title: "feature: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Start with the problem. A clear problem gets a better answer than a proposed solution on its own.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What goes wrong for you today, and when.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you'd like Understudy to do
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do now instead
+    validations:
+      required: false
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Ground rules
+      description: Understudy never deletes your Sprites, never copies login keys and never posts for you without a click.
+      options:
+        - label: This request keeps those rules.
+          required: true

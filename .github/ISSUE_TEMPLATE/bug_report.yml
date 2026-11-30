@@ -1,0 +1,67 @@
+name: Bug report
+description: Something Understudy did, or didn't do, that it should have.
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please don't paste keys, tokens, sign-in links or file contents from your Sprites.
+        For a security problem, use private reporting instead: https://github.com/winsznx/understudy/security/advisories/new
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, with times in UTC if you have them.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce it
+      placeholder: |
+        1. Watch a Sprite
+        2. ...
+    validations:
+      required: false
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part
+      options:
+        - Keeper (board, decisions, step-in)
+        - Helper (saves, heartbeats)
+        - CLI (understudy ...)
+        - Install or setup scripts
+        - Connectors (Box, TypeSafe, Ollama Cloud, Pushover, Discourse)
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `understudy version` on the keeper, `understudy-helper version` on the watched Sprite, or the keeper's /healthz.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or board text
+      description: The board's status line, the event log, or lines from /.sprite/logs/services/keeper.log. Logs never contain file contents or keys, but check before pasting.
+      render: text
+    validations:
+      required: false
+  - type: checkboxes
+    id: demo
+    attributes:
+      label: Where it ran
+      options:
+        - label: This happened on a Sprite labelled understudy-demo
+        - label: This was a simulated freeze (understudy simulate-freeze)
