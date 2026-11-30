@@ -490,6 +490,14 @@ func (k *Keeper) watchSprite(ctx context.Context, name string, opts watchOptions
 		}
 		repaired = append(repaired, "labels")
 	}
+	if opts.Promote && s.HasLabel(proto.LabelStandby) {
+		// A standby that took over is now the main Sprite, so its standby
+		// label comes off; otherwise the picker and the own-Sprite rule
+		// would keep treating it as a standby.
+		if _, err := k.Sprites.RemoveLabels(ctx, name, proto.LabelStandby); err != nil {
+			k.log.Warn("removing the standby label", "sprite", name, "err", err)
+		}
+	}
 	if err := k.installHelper(ctx, name); err != nil {
 		return existing, userErr("helper_install", 502, fmt.Sprintf("Couldn't install the helper on %s: %s.", name, errText(err)))
 	}
