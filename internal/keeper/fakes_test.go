@@ -276,6 +276,15 @@ func (f *fakeSprites) exec(s *fakeSprite, argv []string) (string, int) {
 		}
 		sum := sha256.Sum256(b)
 		return hex.EncodeToString(sum[:]) + "  " + argv[1] + "\n", 0
+	case "mv":
+		from, to := argv[len(argv)-2], argv[len(argv)-1]
+		b, ok := s.Files[from]
+		if !ok {
+			return "", 1
+		}
+		s.Files[to] = b
+		delete(s.Files, from)
+		return "", 0
 	case "rm":
 		for _, p := range argv[2:] {
 			delete(s.Files, p)

@@ -235,18 +235,31 @@ func (k *Keeper) installHelper(ctx context.Context, sprite string) error {
 		return err
 	}
 	want := sha256Hex(bin)
-	if got, err := k.remoteSHA(ctx, sprite, proto.HelperPath); err == nil && got == want {
+	had, err := k.remoteSHA(ctx, sprite, proto.HelperPath)
+	if err == nil && had == want {
 		return nil
 	}
-	if _, err := k.Sprites.WriteFile(ctx, sprite, proto.HelperPath, bin, 0o755); err != nil {
+	upgrading := err == nil
+	// A running helper's binary can't be overwritten ("text file busy"), so
+	// the new one is written beside it and renamed over it, which is atomic.
+	staged := proto.HelperPath + ".new"
+	if _, err := k.Sprites.WriteFile(ctx, sprite, staged, bin, 0o755); err != nil {
 		return errors.New(errText(err))
 	}
-	got, err := k.remoteSHA(ctx, sprite, proto.HelperPath)
+	got, err := k.remoteSHA(ctx, sprite, staged)
 	if err != nil {
 		return fmt.Errorf("checking the helper's SHA-256: %s", errText(err))
 	}
 	if got != want {
 		return fmt.Errorf("the helper's SHA-256 on %s is %s, but the keeper's copy is %s", sprite, got, want)
+	}
+	if _, err := k.remote(ctx, sprite, execTimeout, "mv", "-f", staged, proto.HelperPath); err != nil {
+		return fmt.Errorf("putting the new helper in place: %s", errText(err))
+	}
+	if upgrading {
+		if _, err := k.Sprites.RestartService(ctx, sprite, proto.HelperServiceName); err != nil && !sprites.IsNotFound(err) {
+			k.log.Warn("restarting the upgraded helper", "sprite", sprite, "err", err)
+		}
 	}
 	return nil
 }
