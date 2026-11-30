@@ -106,7 +106,7 @@ func TestOwnerAPIRequiresSession(t *testing.T) {
 func TestOwnerPagesRequireSession(t *testing.T) {
 	h := newHarness(t)
 	h.backend.board = view.Board{Cards: []view.Card{makeCard("secret-sprite", view.StateProtectedAwake)}}
-	for _, p := range []string{"/", "/sprites/secret-sprite", "/incidents/1", "/rehearsals/1", "/setup", "/settings"} {
+	for _, p := range []string{"/sprites/secret-sprite", "/incidents/1", "/rehearsals/1", "/setup", "/settings"} {
 		w := h.get(p)
 		if w.Code != http.StatusUnauthorized {
 			t.Errorf("GET %s: status %d, want 401", p, w.Code)
@@ -118,6 +118,40 @@ func TestOwnerPagesRequireSession(t *testing.T) {
 		if strings.Contains(body, "secret-sprite") || strings.Contains(body, "csrf-token") {
 			t.Errorf("GET %s leaked owner data", p)
 		}
+	}
+}
+
+// TestLandingForSignedOutVisitors covers "/" without a session: the public
+// landing page, which shows demo Sprites at most and no owner data.
+func TestLandingForSignedOutVisitors(t *testing.T) {
+	h := newHarness(t)
+	h.backend.board = view.Board{Cards: []view.Card{makeCard("secret-sprite", view.StateProtectedAwake)}}
+	demo := makeCard("understudy-demo-1", view.StateProtectedAwake)
+	demo.Demo = true
+	h.backend.demo = view.Board{Cards: []view.Card{demo, makeCard("other-secret", view.StateAsking)}}
+	for _, p := range []string{"/", "/about"} {
+		w := h.get(p)
+		if w.Code != http.StatusOK {
+			t.Errorf("GET %s: status %d, want 200", p, w.Code)
+		}
+		body := w.Body.String()
+		checkPage(t, p, body)
+		for _, s := range []string{esc("When your Sprite freezes, your work moves to a standby."), `href="/demo"`, "understudy-demo-1"} {
+			if !strings.Contains(body, s) {
+				t.Errorf("GET %s: missing %q", p, s)
+			}
+		}
+		for _, s := range []string{"secret-sprite", "other-secret", "csrf-token", "data-action="} {
+			if strings.Contains(body, s) {
+				t.Errorf("GET %s: contains %q", p, s)
+			}
+		}
+	}
+	if w := h.get("/", withSession()); !strings.Contains(w.Body.String(), "secret-sprite") {
+		t.Errorf("GET / with a session should be the board")
+	}
+	if w := h.get("/about", withSession()); !strings.Contains(w.Body.String(), "Your Sprites") || strings.Contains(w.Body.String(), "secret-sprite") {
+		t.Errorf("GET /about with a session should be the landing page with a link to the board")
 	}
 }
 

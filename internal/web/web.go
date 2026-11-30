@@ -157,7 +157,8 @@ func newServer(cfg Config) (*server, error) {
 func (s *server) routes() *http.ServeMux {
 	m := http.NewServeMux()
 
-	m.HandleFunc("GET /{$}", s.page(s.boardPage))
+	m.HandleFunc("GET /{$}", s.home)
+	m.HandleFunc("GET /about", s.aboutPage)
 	m.HandleFunc("GET /sprites/{name}", s.page(s.detailPage))
 	m.HandleFunc("GET /incidents/{id}", s.page(s.incidentPage))
 	m.HandleFunc("GET /rehearsals/{id}", s.page(s.rehearsalPage))
