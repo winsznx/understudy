@@ -95,7 +95,7 @@ func TestStepInHappyPath(t *testing.T) {
 	if !containsAll(target.Labels, proto.LabelWatched, proto.LabelShared) {
 		t.Errorf("new labels %v", target.Labels)
 	}
-	if h.sp.get("mason-understudy-understudy") == nil {
+	if h.sp.get("mason-understudy-2") == nil {
 		t.Error("the new Sprite got no standby")
 	}
 

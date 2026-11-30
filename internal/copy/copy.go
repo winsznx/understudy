@@ -41,6 +41,9 @@ type Facts struct {
 	Attempt, Of    int
 	LastAppliedSeq int64
 	LogTail        string
+	// Manual is set when the owner moved the Sprite with Step in now, so
+	// nothing "froze" and the stepped-in line doesn't say it did.
+	Manual bool
 }
 
 func (f Facts) clock(t time.Time) string {
@@ -151,6 +154,9 @@ func Status(s view.CardState, f Facts) string {
 		return fmt.Sprintf("%s stopped answering at %s. Moving you to %s: restoring files (%s of %s).",
 			f.Sprite, f.clock(f.FrozeAt), f.Standby, Count(int64(f.FilesDone)), Count(int64(f.FilesTotal)))
 	case view.StateSteppedIn:
+		if f.Manual {
+			return fmt.Sprintf("You're on %s. Files from %s.", f.Standby, f.clock(f.LastSaveAt))
+		}
 		return fmt.Sprintf("You're on %s. Files from %s (%s before %s froze).", f.Standby, f.clock(f.LastSaveAt), Seconds(f.SaveLeadBefore), f.Sprite)
 	case view.StatePlatformTrouble:
 		return "The Sprites API is failing for several Sprites. Understudy won't move anything until it recovers."
@@ -235,6 +241,11 @@ func RehearsalFooter(now, at time.Time, took time.Duration, differences int) str
 		return "No rehearsal yet"
 	}
 	return fmt.Sprintf("Last rehearsal %s · %s · %d differences", Ago(now, at), Seconds(took), differences)
+}
+
+// RehearsalFailedFooter is the footer when the last rehearsal couldn't run.
+func RehearsalFailedFooter(now, at time.Time) string {
+	return fmt.Sprintf("Last rehearsal %s couldn't finish", Ago(now, at))
 }
 
 // SavesFooter is the card footer's saves line.

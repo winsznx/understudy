@@ -149,3 +149,15 @@ func TestSaveFailingBeforeAnySave(t *testing.T) {
 		t.Errorf("message %q", n.Message)
 	}
 }
+
+func TestManualStepInDoesntSayFroze(t *testing.T) {
+	f := prdFacts()
+	f.Manual = true
+	f.LastSaveAt = time.Date(2026, 11, 28, 14, 2, 11, 0, time.UTC)
+	if got := Status(view.StateSteppedIn, f); got != "You're on mason-understudy. Files from 14:02:11." {
+		t.Errorf("got %q", got)
+	}
+	if got := RehearsalFailedFooter(f.Now, f.Now.Add(-53*time.Minute)); got != "Last rehearsal 53 min ago couldn't finish" {
+		t.Errorf("got %q", got)
+	}
+}

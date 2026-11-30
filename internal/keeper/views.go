@@ -114,6 +114,9 @@ func (k *Keeper) cardFor(ctx context.Context, ws store.WatchedSprite) (view.Card
 	if rs, err := k.Store.RecentRehearsals(ctx, ws.ID, 1); err == nil && len(rs) > 0 {
 		r := rs[0]
 		rehearsalLine = copy.RehearsalFooter(now, r.StartedAt, r.Duration, len(r.Differences))
+		if r.Status == store.RehearsalFailed {
+			rehearsalLine = copy.RehearsalFailedFooter(now, r.StartedAt)
+		}
 	} else {
 		rehearsalLine = copy.RehearsalFooter(now, time.Time{}, 0, 0)
 	}
@@ -155,6 +158,7 @@ func (k *Keeper) cardState(ctx context.Context, ws store.WatchedSprite, ss saveS
 			}
 			card.IncidentID = st.ID
 			f.Standby = k.stepInTarget(ctx, st)
+			f.Manual = st.Trigger == store.TriggerManual
 			if st.HasRestoredSeq {
 				if sv, err := k.Store.Save(ctx, ws.ID, st.RestoredSeq); err == nil {
 					f.LastSaveAt = sv.FinishedAt
