@@ -2,6 +2,7 @@ package keeper
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -221,5 +222,20 @@ func TestWatchAcceptsDemoSprites(t *testing.T) {
 	h.wait()
 	if h.sprite("understudy-demo-1").Name == "" {
 		t.Fatal("not watched")
+	}
+}
+
+func TestManifestVersionsSurviveAHelperRestart(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	h.sp.add("mason")
+	h.watched("mason", proto.EnvManifest{Version: 1})
+	body, _ := json.Marshal(proto.EnvManifest{Version: 1})
+	if err := h.k.EnvManifest(ctx, "mason", body); err != nil {
+		t.Fatalf("a restarted helper's first manifest was refused: %v", err)
+	}
+	m, err := h.k.Store.LatestEnvManifest(ctx, h.sprite("mason").ID)
+	if err != nil || m.Version != 2 {
+		t.Fatalf("latest manifest %d, %v", m.Version, err)
 	}
 }

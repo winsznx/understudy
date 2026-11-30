@@ -164,6 +164,9 @@ func (k *Keeper) EnvManifest(ctx context.Context, sprite string, body []byte) er
 		}
 	}
 	prev, _ := k.Store.LatestEnvManifest(ctx, ws.ID)
+	// A restarted helper counts from 1 again, so the keeper numbers
+	// manifests itself.
+	m.Version = prev.Version + 1
 	if err := k.Store.InsertEnvManifest(ctx, ws.ID, m); err != nil {
 		return err
 	}
