@@ -239,7 +239,7 @@ func manifestLoop(ctx context.Context, cfg helperConfig, kc *beat.Client, log *s
 		if err != nil {
 			log.Info("manifest scan had gaps", "err", err)
 		}
-		h := envscan.PackagesHash(m)
+		h := manifestHash(m)
 		if h != lastHash || time.Since(lastSent) >= proto.ManifestEvery {
 			version++
 			m.Version = version
@@ -286,4 +286,15 @@ func cmdManifest(ctx context.Context, out *os.File) error {
 	enc := json.NewEncoder(out)
 	enc.SetIndent("", "  ")
 	return enc.Encode(m)
+}
+
+// manifestHash changes when packages change or any repo's HEAD or working
+// tree does, so the keeper's copy is never more than a couple of minutes
+// behind a commit. Rehearsals compare restored repos against it.
+func manifestHash(m proto.EnvManifest) string {
+	h := envscan.PackagesHash(m)
+	for _, r := range m.Repos {
+		h += "|" + r.Path + "@" + r.Head + "#" + r.Status
+	}
+	return h
 }

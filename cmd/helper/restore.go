@@ -138,7 +138,13 @@ func doRestore(ctx context.Context, log *slog.Logger, dir string, until int64, v
 		return rerr
 	}
 	if verify && !verifyOnly {
-		res.Differences, res.ReposMatched = compareRepos(ctx, bx, dir)
+		var savedAt time.Time
+		for _, e := range idx.Saves {
+			if e.Seq == res.RestoredSeq {
+				savedAt = e.CreatedAt
+			}
+		}
+		res.Differences, res.ReposMatched = compareRepos(ctx, bx, dir, savedAt)
 	}
 	return nil
 }
@@ -146,10 +152,18 @@ func doRestore(ctx context.Context, log *slog.Logger, dir string, until int64, v
 // compareRepos checks each repo's HEAD and working tree against the newest
 // environment manifest, which records `git log -1` and a hash of
 // `git status --porcelain` (9.7).
-func compareRepos(ctx context.Context, bx *box.Client, dir string) ([]difference, int) {
+func compareRepos(ctx context.Context, bx *box.Client, dir string, savedAt time.Time) ([]difference, int) {
 	m, err := latestManifest(ctx, bx, dir)
 	if err != nil {
 		return []difference{{Path: path.Join(dir, "env"), What: "no environment manifest to compare repos with: " + err.Error()}}, 0
+	}
+	// A manifest older than the save describes the repos before the save's
+	// changes, so comparing would report the owner's own new commits as
+	// differences (seen live on 2026-11-30). Files were already checked
+	// by SHA-256 during the restore; repos are compared only when the
+	// record is at least as new as the save.
+	if m.CapturedAt.Before(savedAt) {
+		return nil, 0
 	}
 	var diffs []difference
 	matched := 0

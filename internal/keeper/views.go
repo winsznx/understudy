@@ -716,7 +716,7 @@ func rehearsalSummary(name string, r store.Rehearsal, loc *time.Location, files,
 	}
 	s := fmt.Sprintf("Rehearsal for %s, %s: restored save #%d into %s in %s. %s files, %d differences.",
 		name, at, r.RestoredSeq, r.DrillName, copy.Seconds(r.Duration), copy.Count(int64(files)), len(r.Differences))
-	if len(r.Differences) == 0 {
+	if len(r.Differences) == 0 && repos > 0 {
 		s += fmt.Sprintf(" %d repos match their last commit and working tree.", repos)
 	}
 	return s + " " + deleted
