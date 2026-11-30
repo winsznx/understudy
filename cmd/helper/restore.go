@@ -73,6 +73,8 @@ func cmdRestore(ctx context.Context, log *slog.Logger, args []string) error {
 	if *dir == "" {
 		return errors.New("--sprite-dir is required")
 	}
+	release := holdAwake(ctx, log, "understudy-restore")
+	defer release()
 	res := restoreResult{}
 	err := doRestore(ctx, log, *dir, *until, *verifyOnly, *verify, *progressFile, &res)
 	res.Finished = time.Now().UTC()
@@ -250,6 +252,8 @@ func cmdRebuild(ctx context.Context, log *slog.Logger, args []string) error {
 		}
 		return json.NewEncoder(os.Stdout).Encode(names)
 	}
+	release := holdAwake(ctx, log, "understudy-rebuild")
+	defer release()
 	for _, r := range envscan.RebuildPlan(cfg.Home, rebuildOptions()) {
 		for _, argv := range r.Commands {
 			log.Info("rebuilding", "dir", r.Dir, "cmd", argv)

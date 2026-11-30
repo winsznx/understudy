@@ -36,6 +36,7 @@ func TestMain(m *testing.M) {
 	remotePollEvery = time.Millisecond
 	manifestWait = 0
 	stepInBackoff = time.Millisecond
+	wakeRetryAfter = time.Millisecond
 	os.Exit(m.Run())
 }
 

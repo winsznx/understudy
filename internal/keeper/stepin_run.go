@@ -294,6 +294,12 @@ func (r *stepInRun) lastCheckpointOld(ctx context.Context, rec *stepin.Record) (
 // wakeStandby wakes the standby with `true`. A missing standby is replaced
 // by a fresh Sprite of the same name, and one that doesn't answer by a
 // fresh Sprite of the next free name, and the board says so (F8 AC2).
+// Waking a cold standby: tries and the wait between them.
+var (
+	wakeTries      = 3
+	wakeRetryAfter = 5 * time.Second
+)
+
 func (r *stepInRun) wakeStandby(ctx context.Context, rec *stepin.Record) (string, error) {
 	k := r.k
 	target := rec.New
@@ -311,8 +317,19 @@ func (r *stepInRun) wakeStandby(ctx context.Context, rec *stepin.Record) (string
 	}
 	ours := s.HasLabel(proto.LabelStandby) || k.setting(ctx, stepInFreshKey(r.id), "") == target
 	if ours {
-		if p := k.Sprites.ProbeExec(ctx, target); p.OK {
-			return copy.StepText(copy.StepWakeStandby, copy.StepFacts{Standby: target}), nil
+		// A cold standby can miss the first exec while it boots (seen live),
+		// so it gets a few tries before Understudy gives up on it.
+		for try := 0; try < wakeTries; try++ {
+			if try > 0 {
+				select {
+				case <-ctx.Done():
+					return "", ctx.Err()
+				case <-time.After(wakeRetryAfter):
+				}
+			}
+			if p := k.Sprites.ProbeExec(ctx, target); p.OK {
+				return copy.StepText(copy.StepWakeStandby, copy.StepFacts{Standby: target}), nil
+			}
 		}
 	}
 	fresh, err := k.Sprites.FreeStandbyName(ctx, r.old.Name)
