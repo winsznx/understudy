@@ -472,7 +472,7 @@ func stepStatus(s string) view.StepStatus {
 	switch s {
 	case "doing":
 		return view.StepDoing
-	case "done", "skipped":
+	case "done", "ok", "skipped":
 		return view.StepDone
 	case "failed":
 		return view.StepFailed
