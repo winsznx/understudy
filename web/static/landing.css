@@ -942,6 +942,12 @@ body.site { background: var(--canvas); }
   color: var(--accent-ink);
 }
 
+.l-tile img { display: block; width: 32px; height: 32px; object-fit: contain; }
+.l-tile img[src*="typesafe"] { border-radius: 8px; }
+
+.l-sprites-head { display: flex; align-items: center; gap: 10px; }
+.l-brand { display: block; width: 28px; height: 28px; }
+
 .l-connectors strong { display: block; font-size: 18px; font-weight: 500; letter-spacing: -0.01em; }
 .l-connectors span:not(.l-tile) { display: block; margin-top: 2px; font-size: 14px; color: var(--ink-2); }
 
@@ -1200,3 +1206,7 @@ body.site { background: var(--canvas); }
   .l-limits-head h2 { font-size: 30px; }
   .l-footer { margin-top: 80px; }
 }
+
+.l-role-who { display: inline-flex; align-items: center; gap: 6px; }
+.l-role-logo { display: block; width: 16px; height: 16px; border-radius: 4px; background: #fff; }
+.l-role-logo-ollama { padding: 1px; }
