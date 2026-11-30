@@ -468,7 +468,7 @@ func (k *Keeper) watchSprite(ctx context.Context, name string, opts watchOptions
 	if s.HasLabel(proto.LabelStandby) && !opts.Promote {
 		return existing, userErr("own_sprite", 400, fmt.Sprintf("%s is one of Understudy's own Sprites (a standby or a rehearsal drill), so it can't be watched.", name))
 	}
-	if p := k.Sprites.ProbeExec(ctx, name); !p.OK {
+	if !k.answers(ctx, name) {
 		return existing, userErr("not_answering", 409, fmt.Sprintf("%s isn't answering, so Understudy can't install its helper. It can't protect a Sprite that's already frozen.", name))
 	}
 	svcs, err := k.Sprites.ListServices(ctx, name)
@@ -788,4 +788,24 @@ func (k *Keeper) deleteSaves(ctx context.Context, ws store.WatchedSprite) (int, 
 		n++
 	}
 	return n, nil
+}
+
+// answers probes a Sprite with exec, giving a cold Sprite the same few
+// tries as waking a standby: right after a restore it may be asleep, and
+// the first exec can miss while it boots (seen live on 2026-11-30, when
+// watching the Sprite that just took over was skipped).
+func (k *Keeper) answers(ctx context.Context, name string) bool {
+	for try := 0; try < wakeTries; try++ {
+		if try > 0 {
+			select {
+			case <-ctx.Done():
+				return false
+			case <-time.After(wakeRetryAfter):
+			}
+		}
+		if p := k.Sprites.ProbeExec(ctx, name); p.OK {
+			return true
+		}
+	}
+	return false
 }
