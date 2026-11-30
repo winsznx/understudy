@@ -132,8 +132,13 @@ func cmdRun(args []string) error {
 			return fmt.Errorf("reading this binary: %w", err)
 		}
 	}
-	if _, err := sc.WriteFile(ctx, *name, remotePath, self, 0o755); err != nil {
+	// A paused earlier run may still hold the binary open ("text file
+	// busy"), so the copy is staged and renamed into place.
+	if _, err := sc.WriteFile(ctx, *name, remotePath+".new", self, 0o755); err != nil {
 		return fmt.Errorf("copying freeze-repro to %s: %w", *name, err)
+	}
+	if _, err := sc.Exec(ctx, *name, sprites.ExecRequest{Cmd: []string{"mv", "-f", remotePath + ".new", remotePath}, Timeout: 20 * time.Second}); err != nil {
+		return fmt.Errorf("putting freeze-repro in place on %s: %w", *name, err)
 	}
 
 	start := fmt.Sprintf("setsid %s stress --%s --sprite %s --duration %s </dev/null >/dev/null 2>&1 &",

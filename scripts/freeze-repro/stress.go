@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/winsznx/understudy/internal/tasks"
 )
 
 // stressConfig follows the 2026-11-13 forum report: free memory runs out
@@ -36,6 +38,8 @@ func runStress(ctx context.Context, cfg stressConfig) error {
 	}
 	ctx, cancel := context.WithTimeout(ctx, cfg.duration)
 	defer cancel()
+	release := holdAwake(ctx)
+	defer release()
 
 	var wg sync.WaitGroup
 	wg.Add(1)
@@ -149,4 +153,35 @@ func parseMemLine(line, key string) (int64, bool) {
 	var n int64
 	_, err := fmt.Sscanf(line[len(key):], "%d", &n)
 	return n, err == nil
+}
+
+// holdAwake keeps the Sprite running the way a console or coding-agent
+// session would. Without it the Sprite pauses as soon as the command that
+// started the workload returns, and the workload pauses with it (seen live
+// on 2026-11-30). The hold is renewed each minute; once the Sprite freezes
+// it can't be renewed and expires on its own.
+func holdAwake(ctx context.Context) func() {
+	tc := tasks.New("")
+	_ = tc.Hold(ctx, "freeze-repro", 3*time.Minute)
+	done := make(chan struct{})
+	go func() {
+		t := time.NewTicker(time.Minute)
+		defer t.Stop()
+		for {
+			select {
+			case <-done:
+				return
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				_ = tc.Hold(ctx, "freeze-repro", 3*time.Minute)
+			}
+		}
+	}()
+	return func() {
+		close(done)
+		rctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = tc.Release(rctx, "freeze-repro")
+	}
 }
