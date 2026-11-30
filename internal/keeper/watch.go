@@ -412,7 +412,9 @@ func (k *Keeper) refuseOwnName(ctx context.Context, name string) error {
 		return err
 	}
 	for _, ws := range all {
-		if ws.StandbyName == name {
+		// A retired Sprite's standby may have taken over and be watched in
+		// its own right now, so only live watches count.
+		if ws.StandbyName == name && ws.State != store.StateRetired && ws.State != store.StateMoved {
 			return refusal
 		}
 	}

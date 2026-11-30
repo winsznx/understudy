@@ -112,7 +112,7 @@ func watch(ctx context.Context, ctl *control.Client, args []string, out io.Write
 	if name == "" {
 		return errors.New("usage: understudy watch <name>")
 	}
-	fmt.Fprintf(out, "Watching %s: installing the helper, saving to Box and building %s-understudy…\n", name, name)
+	fmt.Fprintf(out, "Watching %s: installing the helper, saving to Box and building its standby…\n", name)
 	req := view.WatchRequest{Name: name, SaveIntervalS: *every, AutoStepIn: !*ask, SkipPaths: skips, Rehearse: *rehearse}
 	if err := ctl.Do(ctx, "POST", "/watch", req, nil); err != nil {
 		return err
