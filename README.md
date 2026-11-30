@@ -77,9 +77,11 @@ the report, and you send it.
 
 ## Field trial results
 
-The trials run on Sprites labelled `understudy-demo`, never on real work. Results, with
-denominators and misses, go in [docs/field-trials.md](docs/field-trials.md). **They haven't
-been run yet**, so this README makes no timing claims.
+From live runs on 2026-11-30, on Sprites labelled `understudy-demo` ([all results and misses](docs/field-trials.md)):
+
+- **Step in now:** 12 of 12 steps, 202 files restored with every checksum matching, 99 s end to end.
+- **Simulated freeze, automatic step-in:** Jev said frozen 96 %, the vetoes passed, and the step-in took 145 s with 247 files, the latest commit, an uncommitted edit and the Claude session file all on the standby. Detection took 139 s against a 45 s target; the cause is fixed.
+- A real "running but hung" freeze didn't reproduce on demand (the forum recipe and a low memory limit both ended in a restart), so the automatic run uses a labelled simulation: heartbeats really stop and the Sprite really reports running; only the keeper's exec probes are made to time out.
 
 ## Install and run
 
