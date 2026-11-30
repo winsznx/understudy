@@ -30,6 +30,7 @@
       <a href="/settings"{{if eq .Nav "settings"}} aria-current="page"{{end}}>{{template "icon-settings"}}<span>{{text "Settings"}}</span></a>
     </nav>
     <div class="rail-foot">
+      <a class="rail-link" href="/about">{{template "mark"}}<span>{{text "NavAbout"}}</span></a>
       <a class="rail-link" href="/demo">{{template "icon-live"}}<span>{{text "NavDemo"}}</span></a>
       <button type="button" class="rail-link" data-action="logout">{{template "icon-out"}}<span>{{text "NavSignOut"}}</span></button>
     </div>
