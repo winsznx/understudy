@@ -1,6 +1,7 @@
-// Package sprites is the typed client for the Sprites API, reached through
-// the Custom API connector (or directly under the V-1 fallback, which the
-// gateway client decides). Every call goes through (*gateway.Client).Do.
+// Package sprites is the typed client for the Sprites API. The keeper calls
+// the API directly with its Sprites token, because the platform refuses a
+// connector pointing at its own API. Every call goes through
+// (*gateway.Client).Do, which adds the token and the retries.
 package sprites
 
 import (
