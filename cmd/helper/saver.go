@@ -31,14 +31,18 @@ type saver struct {
 	keeper *beat.Client
 	log    *slog.Logger
 
-	mu          sync.Mutex
-	prev        *saveset.Index
-	index       proto.SaveIndex
-	awakeSince  time.Duration
-	lastSave    *time.Time
-	progress    *proto.SaveProgress
-	gapPending  bool
-	folderIDs   map[string]string
+	mu         sync.Mutex
+	prev       *saveset.Index
+	index      proto.SaveIndex
+	awakeSince time.Duration
+	lastSave   *time.Time
+	progress   *proto.SaveProgress
+	gapPending bool
+	folderIDs  map[string]string
+	// unreported holds save records the keeper hasn't acknowledged. Posts
+	// can fail right after a warm resume, before the network is back; a
+	// lost record would leave the keeper thinking there's no save.
+	unreported  []proto.SaveRecord
 	saveRunning sync.Mutex
 }
 
@@ -65,6 +69,15 @@ func (s *saver) load(ctx context.Context) error {
 		if err := json.NewDecoder(rc).Decode(&s.index); err != nil {
 			return fmt.Errorf("index.json: %w", err)
 		}
+	}
+	// Re-announce the newest save: a record lost before a restart would
+	// otherwise leave the keeper with no save at all. The keeper ignores
+	// records it already has.
+	if last := s.lastEntry(); last != nil {
+		s.unreported = append(s.unreported, proto.SaveRecord{
+			Seq: last.Seq, Kind: last.Kind, BaseSeq: last.BaseSeq, StartedAt: last.CreatedAt,
+			FinishedAt: last.CreatedAt, Files: last.Files, Bytes: last.Bytes, Parts: last.Parts,
+		})
 	}
 	f, err := os.Open(saveset.IndexPath(s.cfg.Home))
 	if err != nil {
@@ -229,12 +242,37 @@ func (s *saver) save(ctx context.Context, emergency bool) error {
 		Files: len(files), Bytes: res.Bytes, Parts: res.Parts, Skipped: walk.Skipped, Redacted: redacted,
 	}
 	if err := s.keeper.PostSave(ctx, rec); err != nil {
-		s.log.Warn("telling the keeper about a save failed", "seq", seq, "err", err)
+		s.log.Warn("telling the keeper about a save failed; will retry", "seq", seq, "err", err)
+		s.mu.Lock()
+		s.unreported = append(s.unreported, rec)
+		s.mu.Unlock()
 	}
 	if !emergency {
 		s.writeLocalIndex(next, seq)
 	}
 	return nil
+}
+
+// flushUnreported resends save records the keeper missed, oldest first,
+// and stops at the first that still fails.
+func (s *saver) flushUnreported(ctx context.Context) {
+	s.mu.Lock()
+	pending := append([]proto.SaveRecord(nil), s.unreported...)
+	s.mu.Unlock()
+	sent := 0
+	for _, rec := range pending {
+		if err := s.keeper.PostSave(ctx, rec); err != nil {
+			break
+		}
+		sent++
+	}
+	if sent == 0 {
+		return
+	}
+	s.mu.Lock()
+	s.unreported = s.unreported[sent:]
+	s.mu.Unlock()
+	s.log.Info("resent save records the keeper had missed", "count", sent)
 }
 
 func (s *saver) reportFailure(ctx context.Context, seq int64, kind proto.SaveKind, started time.Time, err error) {

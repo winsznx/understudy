@@ -199,6 +199,7 @@ func cmdRun(ctx context.Context, log *slog.Logger) error {
 			log.Warn("emergency save", "alarm", a.Kind)
 			due, emergency = true, true
 		}
+		sv.flushUnreported(ctx)
 		now := time.Now()
 		if d := now.Sub(last); d < 2*cfg.SaveInterval {
 			sv.awake(d)

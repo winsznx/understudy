@@ -1,6 +1,13 @@
 package main
 
 import (
+	"context"
+	"encoding/json"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+
+	"github.com/winsznx/understudy/internal/beat"
 	"strings"
 	"testing"
 	"time"
@@ -92,3 +99,29 @@ func TestNextKind(t *testing.T) {
 }
 
 func newEmptyIndex() *saveset.Index { return saveset.NewIndex(nil) }
+
+func TestUnreportedSavesAreResent(t *testing.T) {
+	var got []int64
+	fail := true
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if fail {
+			w.WriteHeader(http.StatusBadGateway)
+			return
+		}
+		var rec proto.SaveRecord
+		_ = json.NewDecoder(r.Body).Decode(&rec)
+		got = append(got, rec.Seq)
+	}))
+	defer srv.Close()
+	s := &saver{keeper: &beat.Client{KeeperURL: srv.URL, Sprite: "mason", Key: make([]byte, 32)}, log: slog.Default()}
+	s.unreported = []proto.SaveRecord{{Seq: 1}, {Seq: 2}}
+	s.flushUnreported(context.Background())
+	if len(s.unreported) != 2 {
+		t.Fatalf("dropped records while the keeper was down: %d left", len(s.unreported))
+	}
+	fail = false
+	s.flushUnreported(context.Background())
+	if len(s.unreported) != 0 || len(got) != 2 || got[0] != 1 || got[1] != 2 {
+		t.Fatalf("left %d, sent %v", len(s.unreported), got)
+	}
+}
