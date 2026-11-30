@@ -12,7 +12,7 @@ services and Claude Code session onto the standby and tells your phone. It's a p
 agent that runs on its own Sprite. It never copies your login keys and never deletes
 your Sprites.
 
-[Live demo](https://understudy-keeper-b66lf.sprites.app/demo) · [Demo film](#demo) · [Field trials](docs/field-trials.md)
+[Demo film](https://youtu.be/ltCf-kNP34c) · [Live demo](https://understudy-keeper-b66lf.sprites.app/demo) · [Field trials](docs/field-trials.md)
 
 ## Why
 
@@ -112,7 +112,7 @@ What went wrong:
 
 ### Demo
 
-The demo film will be linked here. Until then, the [live board](https://understudy-keeper-b66lf.sprites.app/demo)
+[Watch the 2-minute film on YouTube](https://youtu.be/ltCf-kNP34c). The [live board](https://understudy-keeper-b66lf.sprites.app/demo)
 shows the demo Sprites read-only, and the keeper's [landing page](https://understudy-keeper-b66lf.sprites.app)
 explains the flow.
 
