@@ -3,7 +3,7 @@
   <div class="board-head">
     <h1>{{text "DemoTitle"}}</h1>
   </div>
-  <p class="muted" data-field="empty"{{if $d.Board.Cards}} hidden{{end}}>{{text "DemoEmpty"}}</p>
+  <p class="empty-note" data-field="empty"{{if $d.Board.Cards}} hidden{{end}}>{{text "DemoEmpty"}}</p>
   <div class="cards" data-field="cards">
     {{- range $d.Board.Cards}}{{template "card" (card . true)}}{{end}}
   </div>

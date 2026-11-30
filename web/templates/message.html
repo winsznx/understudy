@@ -1,6 +1,6 @@
 {{define "content"}}{{$d := .Data}}
 <div class="message"{{if $d.ReloadAfterMs}} data-reload-ms="{{$d.ReloadAfterMs}}"{{end}}>
   <h1 class="lede" aria-live="polite">{{inline $d.Text}}</h1>
-  {{if $d.LinkURL}}<p><a href="{{$d.LinkURL}}">{{$d.LinkText}}</a></p>{{end}}
+  {{if $d.LinkURL}}<p class="message-link"><a class="button primary" href="{{$d.LinkURL}}">{{$d.LinkText}}</a></p>{{end}}
 </div>
 {{end}}

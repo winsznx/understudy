@@ -1,23 +1,34 @@
+{{define "mark"}}<svg class="mark" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path class="mark-lead" d="M3 8.5h9"/><rect class="mark-stop" x="12" y="5" width="2.6" height="7" rx="0.8"/><path class="mark-standby" d="M8 15.5h13"/></svg>{{end}}
+
+{{define "icon-sprites"}}<svg class="icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="6" rx="2"/><rect x="3.5" y="13.5" width="17" height="6" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>{{end}}
+{{define "icon-setup"}}<svg class="icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M8 4.5v5M16 14.5v5M4.5 8h7M12.5 16h7"/><circle cx="8" cy="15.5" r="3"/><circle cx="16" cy="8.5" r="3"/></svg>{{end}}
+{{define "icon-settings"}}<svg class="icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>{{end}}
+{{define "icon-live"}}<svg class="icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="2.5"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.6 4.6a10.5 10.5 0 0 0 0 14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8"/></svg>{{end}}
+{{define "icon-out"}}<svg class="icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M14 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H14M10 12h10M16.5 8.5 20 12l-3.5 3.5"/></svg>{{end}}
+{{define "icon-code"}}<svg class="icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5"/></svg>{{end}}
+
 {{define "card"}}{{$c := .Card}}
 <article class="card tone-{{$c.Tone}}" data-card="{{$c.Name}}" data-state="{{$c.State}}" data-attention="{{if $c.Attention}}true{{else}}false{{end}}">
-  <div class="card-id">
-    <h2 class="card-name">{{if .ReadOnly}}<span data-field="name">{{$c.Name}}</span>{{else}}<a data-field="name" href="/sprites/{{$c.Name}}">{{$c.Name}}</a>{{end}}</h2>
-    <span class="badge" data-field="badge">{{$c.Badge}}</span>
-  </div>
-  <div class="card-body">
+  <span class="card-mark" aria-hidden="true"><span></span></span>
+  <div class="card-main">
+    <div class="card-id">
+      <h2 class="card-name">{{if .ReadOnly}}<span data-field="name">{{$c.Name}}</span>{{else}}<a data-field="name" href="/sprites/{{$c.Name}}">{{$c.Name}}</a>{{end}}</h2>
+      <span class="badge" data-field="badge">{{$c.Badge}}</span>
+    </div>
     <p class="card-status" data-field="status" aria-live="polite">{{$c.Status}}</p>
     <p class="card-jev" data-field="jev"{{if not $c.Jev}} hidden{{end}}>{{$c.Jev}}</p>
     <p class="card-progress" data-field="progress" hidden></p>
-    <div class="card-actions">
-      {{- if not .ReadOnly}}
-      <button type="button" class="button primary" data-action="step-in-now" data-name="{{$c.Name}}"{{if not $c.CanStepIn}} hidden{{end}}>{{text "StepInNow"}}</button>
-      <button type="button" class="button" data-action="keep-waiting" data-name="{{$c.Name}}"{{if not $c.CanKeepWaiting}} hidden{{end}}>{{text "KeepWaiting"}}</button>
-      <a class="button" data-field="incident" href="{{if $c.IncidentID}}/incidents/{{$c.IncidentID}}{{end}}"{{if not $c.IncidentID}} hidden{{end}}>{{text "OpenIncident"}}</a>
-      {{- end}}
-      <a class="plain-link" data-field="flystatus" href="{{text "FlyStatusURL"}}"{{if ne $c.State "platform_trouble"}} hidden{{end}}>{{text "FlyStatus"}}</a>
-      <p class="action-note" data-field="note" aria-live="polite"></p>
-    </div>
+    <span class="card-meter" aria-hidden="true"><span></span></span>
     <ul class="card-foot" data-field="footer">{{range $c.Footer}}<li>{{.}}</li>{{end}}</ul>
+  </div>
+  <div class="card-actions">
+    {{- if not .ReadOnly}}
+    <button type="button" class="button primary" data-action="step-in-now" data-name="{{$c.Name}}"{{if not $c.CanStepIn}} hidden{{end}}>{{text "StepInNow"}}</button>
+    <button type="button" class="button" data-action="keep-waiting" data-name="{{$c.Name}}"{{if not $c.CanKeepWaiting}} hidden{{end}}>{{text "KeepWaiting"}}</button>
+    <a class="button" data-field="incident" href="{{if $c.IncidentID}}/incidents/{{$c.IncidentID}}{{end}}"{{if not $c.IncidentID}} hidden{{end}}>{{text "OpenIncident"}}</a>
+    {{- end}}
+    <a class="plain-link" data-field="flystatus" href="{{text "FlyStatusURL"}}"{{if ne $c.State "platform_trouble"}} hidden{{end}}>{{text "FlyStatus"}}</a>
+    <p class="action-note" data-field="note" aria-live="polite"></p>
   </div>
 </article>
 {{end}}
@@ -25,6 +36,7 @@
 {{define "stepin"}}
 <section class="stepin" data-stepin="{{.ID}}" data-outcome="{{if .Failed}}failed{{else if .Done}}done{{else}}running{{end}}" aria-labelledby="stepin-title">
   <div class="stepin-head">
+    <span class="stepin-rail" aria-hidden="true"><span class="rail-lead"></span><span class="rail-stop"></span><span class="rail-standby"></span></span>
     <h2 id="stepin-title">{{printf (text "SteppingIn") .Old .New}}</h2>
     <p class="stepin-count" data-field="count">{{stepCount .}}</p>
   </div>
@@ -48,16 +60,16 @@
 
 {{define "watchbutton"}}
 <div class="watch-action">
-  <button type="button" class="button primary" data-action="watch-open"{{if .Blocked}} disabled aria-describedby="{{.ID}}"{{end}}>{{text "WatchASprite"}}</button>
+  <button type="button" class="button primary" data-action="watch-open"{{if .Blocked}} disabled aria-describedby="{{.ID}}"{{end}}><span class="button-plus" aria-hidden="true"></span>{{text "WatchASprite"}}</button>
   {{if .Blocked}}<p class="blocked" id="{{.ID}}">{{inline .Blocked}} <a href="/setup">{{text "NavSetup"}}</a></p>{{end}}
 </div>
 {{end}}
 
 {{define "skeleton"}}
 <div class="cards is-skeleton" aria-hidden="true">
-  <div class="card"><div class="card-id"><span class="bone short"></span></div><div class="card-body"><span class="bone"></span><span class="bone thin"></span></div></div>
-  <div class="card"><div class="card-id"><span class="bone short"></span></div><div class="card-body"><span class="bone"></span><span class="bone thin"></span></div></div>
-  <div class="card"><div class="card-id"><span class="bone short"></span></div><div class="card-body"><span class="bone"></span><span class="bone thin"></span></div></div>
+  <div class="card"><span class="card-mark"></span><div class="card-main"><span class="bone short"></span><span class="bone"></span><span class="bone thin"></span></div></div>
+  <div class="card"><span class="card-mark"></span><div class="card-main"><span class="bone short"></span><span class="bone"></span><span class="bone thin"></span></div></div>
+  <div class="card"><span class="card-mark"></span><div class="card-main"><span class="bone short"></span><span class="bone"></span><span class="bone thin"></span></div></div>
 </div>
 {{end}}
 

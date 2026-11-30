@@ -178,6 +178,10 @@ const (
 	textNavSetup   = "Setup"
 	textNavSignOut = "Sign out"
 	textSkipLink   = "Skip to content"
+	textNavDemo    = "Live demo"
+	textNavAbout   = "What is Understudy"
+	textNavGitHub  = "GitHub"
+	textGitHubURL  = "https://github.com/winsznx/understudy"
 
 	// JSON error messages.
 	textErrUnauthorized = "Sign in first: run `understudy login` on the keeper and open the link it prints."
@@ -233,6 +237,10 @@ var templateText = map[string]string{
 	"IncidentLede":        textIncidentLede,
 	"IncidentTitle":       textIncidentTitle,
 	"KeepWaiting":         textKeepWaiting,
+	"GitHubURL":           textGitHubURL,
+	"NavAbout":            textNavAbout,
+	"NavDemo":             textNavDemo,
+	"NavGitHub":           textNavGitHub,
 	"NavSetup":            textNavSetup,
 	"NavSignOut":          textNavSignOut,
 	"NavSprites":          textNavSprites,

@@ -17,6 +17,6 @@
   </section>
   {{end}}
   {{if $r.DeleteHint}}<p class="notice">{{inline $r.DeleteHint}}</p>{{end}}
-  <p><a href="/sprites/{{$r.Sprite}}">{{printf (text "BackTo") $r.Sprite}}</a></p>
+  <p class="back"><a href="/sprites/{{$r.Sprite}}">{{printf (text "BackTo") $r.Sprite}}</a></p>
 </div>
 {{end}}

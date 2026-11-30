@@ -857,9 +857,121 @@
     fn(form);
   });
 
+  // ---- landing page ----
+
+  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // whenVisible runs fn once, the first time el scrolls into view. Without
+  // IntersectionObserver it runs at once, so nothing stays hidden.
+  function whenVisible(el, fn, threshold) {
+    if (!("IntersectionObserver" in window)) { fn(); return; }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          io.disconnect();
+          fn();
+        }
+      });
+    }, { threshold: threshold || 0.25 });
+    io.observe(el);
+  }
+
+  function initReveals() {
+    $$(document, "[data-reveal]").forEach(function (el) {
+      whenVisible(el, function () { el.classList.add("is-in"); });
+    });
+  }
+
+  // initStepper drives "How it works": a click picks a step; while the
+  // section is on screen and nobody has clicked, it advances on its own.
+  function initStepper(root) {
+    var buttons = $$(root, ".l-how-step");
+    var details = buttons.map(function (b) { return document.getElementById(b.getAttribute("aria-controls")); });
+    var current = 0;
+    var timer = null;
+    var onScreen = false;
+
+    function show(i) {
+      current = i;
+      buttons.forEach(function (b, j) { b.setAttribute("aria-pressed", j === i ? "true" : "false"); });
+      details.forEach(function (d, j) { if (d) d.classList.toggle("is-active", j === i); });
+    }
+
+    function stop() {
+      if (timer) clearInterval(timer);
+      timer = null;
+    }
+
+    buttons.forEach(function (b, i) {
+      b.addEventListener("click", function () { stop(); show(i); });
+    });
+    show(0);
+    if (reducedMotion || !("IntersectionObserver" in window)) return;
+
+    var io = new IntersectionObserver(function (entries) {
+      onScreen = entries[0].isIntersecting;
+      if (onScreen && !timer && !root.hasAttribute("data-touched")) {
+        timer = setInterval(function () { show((current + 1) % buttons.length); }, 3200);
+      } else if (!onScreen) {
+        stop();
+      }
+    }, { threshold: 0.4 });
+    io.observe(root);
+    root.addEventListener("click", function () { root.setAttribute("data-touched", ""); });
+    root.addEventListener("focusin", function () { root.setAttribute("data-touched", ""); stop(); });
+  }
+
+  // initRun replays the first live step-in once, when it scrolls into view.
+  // The markup holds the finished state, which is what reduced motion and
+  // no-JS visitors see.
+  function initRun(card) {
+    if (reducedMotion) return;
+    var steps = $$(card, ".l-run-steps li");
+    var count = $(card, "[data-run-count]");
+    var clock = $(card, "[data-run-clock]");
+    var total = steps.length;
+    var seconds = 99;
+    var label = stepLabel;
+
+    function paint(done, doing) {
+      steps.forEach(function (li, i) {
+        li.setAttribute("data-status", i < done ? "done" : i === doing ? "doing" : "waiting");
+      });
+      count.textContent = format(label, Math.min(done + 1, total), total);
+    }
+
+    whenVisible(card, function () {
+      var started = performance.now();
+      var perStep = 420;
+      card.classList.add("is-running");
+      paint(0, 0);
+      clock.textContent = "0 s";
+      (function tick() {
+        var elapsed = performance.now() - started;
+        var done = Math.min(total, Math.floor(elapsed / perStep));
+        clock.textContent = Math.round(seconds * done / total) + " s";
+        if (done >= total) {
+          paint(total, -1);
+          count.textContent = format(label, total, total);
+          clock.textContent = seconds + " s";
+          card.classList.remove("is-running");
+          return;
+        }
+        paint(done, done);
+        requestAnimationFrame(tick);
+      })();
+    }, 0.45);
+  }
+
   // ---- page start ----
 
   function start() {
+    document.documentElement.classList.add("js");
+    initReveals();
+    var stepper = document.querySelector("[data-stepper]");
+    if (stepper) initStepper(stepper);
+    var run = document.querySelector("[data-run]");
+    if (run) initRun(run);
     localTimes(document);
     var board = document.querySelector("[data-board]");
     if (board) initBoard(board);

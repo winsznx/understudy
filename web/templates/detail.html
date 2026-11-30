@@ -1,24 +1,26 @@
 {{define "content"}}{{$d := .Data}}{{$det := $d.Detail}}{{$c := $det.Card}}
 <div class="detail" data-detail="{{$c.Name}}" data-events="/api/v1/events">
   <header class="detail-head card tone-{{$c.Tone}}" data-card="{{$c.Name}}" data-state="{{$c.State}}" data-attention="{{if $c.Attention}}true{{else}}false{{end}}">
-    <div class="card-id">
-      <h1 class="card-name" data-field="name">{{$c.Name}}</h1>
-      <span class="badge" data-field="badge">{{$c.Badge}}</span>
-    </div>
-    <div class="card-body">
+    <span class="card-mark" aria-hidden="true"><span></span></span>
+    <div class="card-main">
+      <div class="card-id">
+        <h1 class="card-name" data-field="name">{{$c.Name}}</h1>
+        <span class="badge" data-field="badge">{{$c.Badge}}</span>
+      </div>
       <p class="card-status" data-field="status" aria-live="polite">{{$c.Status}}</p>
       <p class="card-jev" data-field="jev"{{if not $c.Jev}} hidden{{end}}>{{$c.Jev}}</p>
-      <div class="card-actions">
-        <button type="button" class="button primary" data-action="step-in-confirm"{{if $d.Blocked}} disabled aria-describedby="detail-blocked"{{end}}>{{text "StepInNow"}}</button>
-        <button type="button" class="button" data-action="keep-waiting" data-name="{{$c.Name}}"{{if not $c.CanKeepWaiting}} hidden{{end}}>{{text "KeepWaiting"}}</button>
-        <button type="button" class="button" data-action="rehearse" data-name="{{$c.Name}}"{{if $d.Blocked}} disabled aria-describedby="detail-blocked"{{end}}>{{text "RunRehearsal"}}</button>
-        <button type="button" class="button" data-action="stop-open">{{text "StopWatching"}}</button>
-        <a class="button" data-field="incident" href="{{if $c.IncidentID}}/incidents/{{$c.IncidentID}}{{end}}"{{if not $c.IncidentID}} hidden{{end}}>{{text "OpenIncident"}}</a>
-        <a class="plain-link" data-field="flystatus" href="{{text "FlyStatusURL"}}"{{if ne $c.State "platform_trouble"}} hidden{{end}}>{{text "FlyStatus"}}</a>
-        <p class="action-note" data-field="note" aria-live="polite"></p>
-      </div>
-      {{if $d.Blocked}}<p class="blocked" id="detail-blocked">{{inline $d.Blocked}} <a href="/setup">{{text "NavSetup"}}</a></p>{{end}}
+      <span class="card-meter" aria-hidden="true"><span></span></span>
       <ul class="card-foot" data-field="footer">{{range $c.Footer}}<li>{{.}}</li>{{end}}</ul>
+    </div>
+    <div class="card-actions">
+      <button type="button" class="button primary" data-action="step-in-confirm"{{if $d.Blocked}} disabled aria-describedby="detail-blocked"{{end}}>{{text "StepInNow"}}</button>
+      <button type="button" class="button" data-action="keep-waiting" data-name="{{$c.Name}}"{{if not $c.CanKeepWaiting}} hidden{{end}}>{{text "KeepWaiting"}}</button>
+      <button type="button" class="button" data-action="rehearse" data-name="{{$c.Name}}"{{if $d.Blocked}} disabled aria-describedby="detail-blocked"{{end}}>{{text "RunRehearsal"}}</button>
+      <a class="button" data-field="incident" href="{{if $c.IncidentID}}/incidents/{{$c.IncidentID}}{{end}}"{{if not $c.IncidentID}} hidden{{end}}>{{text "OpenIncident"}}</a>
+      <button type="button" class="button quiet" data-action="stop-open">{{text "StopWatching"}}</button>
+      <a class="plain-link" data-field="flystatus" href="{{text "FlyStatusURL"}}"{{if ne $c.State "platform_trouble"}} hidden{{end}}>{{text "FlyStatus"}}</a>
+      <p class="action-note" data-field="note" aria-live="polite"></p>
+      {{if $d.Blocked}}<p class="blocked" id="detail-blocked">{{inline $d.Blocked}} <a href="/setup">{{text "NavSetup"}}</a></p>{{end}}
     </div>
   </header>
 

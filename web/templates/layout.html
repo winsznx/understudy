@@ -3,31 +3,65 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
 {{if .CSRF}}<meta name="csrf-token" content="{{.CSRF}}">{{end}}
-<title>{{.Title}} - Understudy</title>
+<title>{{if .Landing}}Understudy, a standby for frozen Fly.io Sprites{{else}}{{.Title}} - Understudy{{end}}</title>
+<link rel="icon" href="{{asset "mark.svg"}}" type="image/svg+xml">
 <link rel="stylesheet" href="{{asset "app.css"}}">
+{{if .Landing}}<link rel="stylesheet" href="{{asset "landing.css"}}">{{end}}
 <script src="{{asset "app.js"}}" defer></script>
 </head>
-<body data-step-label="{{text "StepOf"}}"{{if .Demo}} class="is-demo"{{end}}>
+{{- if .Landing}}
+<body class="site" data-step-label="{{text "StepOf"}}">
 <a class="skip" href="#main">{{text "SkipLink"}}</a>
-<header class="top">
-  <div class="top-inner">
-    {{if .CSRF}}<a class="mark" href="/">Understudy</a>{{else}}<span class="mark">Understudy</span>{{end}}
+{{template "content" .}}
+</body>
+{{- else if or .CSRF .Demo}}
+<body class="app{{if .Demo}} is-demo{{end}}" data-step-label="{{text "StepOf"}}">
+<a class="skip" href="#main">{{text "SkipLink"}}</a>
+<div class="shell">
+  <aside class="rail">
+    <a class="brand" href="/">{{template "mark"}}<span>Understudy</span></a>
     {{if .CSRF}}
-    <nav class="nav" aria-label="Main">
-      <a href="/"{{if eq .Nav "sprites"}} aria-current="page"{{end}}>{{text "NavSprites"}}</a>
-      <a href="/setup"{{if eq .Nav "setup"}} aria-current="page"{{end}}>{{text "NavSetup"}}</a>
-      <a href="/settings"{{if eq .Nav "settings"}} aria-current="page"{{end}}>{{text "Settings"}}</a>
-      <button type="button" class="link-button" data-action="logout">{{text "NavSignOut"}}</button>
+    <nav class="rail-nav" aria-label="Main">
+      <a href="/"{{if eq .Nav "sprites"}} aria-current="page"{{end}}>{{template "icon-sprites"}}<span>{{text "NavSprites"}}</span></a>
+      <a href="/setup"{{if eq .Nav "setup"}} aria-current="page"{{end}}>{{template "icon-setup"}}<span>{{text "NavSetup"}}</span></a>
+      <a href="/settings"{{if eq .Nav "settings"}} aria-current="page"{{end}}>{{template "icon-settings"}}<span>{{text "Settings"}}</span></a>
+    </nav>
+    <div class="rail-foot">
+      <a class="rail-link" href="/demo">{{template "icon-live"}}<span>{{text "NavDemo"}}</span></a>
+      <button type="button" class="rail-link" data-action="logout">{{template "icon-out"}}<span>{{text "NavSignOut"}}</span></button>
+    </div>
+    {{else}}
+    <nav class="rail-nav" aria-label="Main">
+      <a href="/demo" aria-current="page">{{template "icon-live"}}<span>{{text "NavDemo"}}</span></a>
+      <a href="/about">{{template "icon-sprites"}}<span>{{text "NavAbout"}}</span></a>
+      <a href="{{text "GitHubURL"}}">{{template "icon-code"}}<span>{{text "NavGitHub"}}</span></a>
     </nav>
     {{end}}
-  </div>
-</header>
-{{if .Demo}}<p class="demo-banner" role="note">{{text "DemoBanner"}}</p>{{end}}
-<main id="main" class="main" tabindex="-1">
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <p class="crumbs"><span>Understudy</span><span class="crumb-sep" aria-hidden="true">/</span><span class="crumb-here">{{.Title}}</span></p>
+      {{if .Demo}}<span class="live-pill"><span class="live-dot" aria-hidden="true"></span>Live</span>{{end}}
+    </header>
+    {{if .Demo}}<p class="demo-banner" role="note">{{text "DemoBanner"}}</p>{{end}}
+    <main id="main" class="main" tabindex="-1">
 {{template "content" .}}
+    </main>
+  </div>
+</div>
+</body>
+{{- else}}
+<body class="solo" data-step-label="{{text "StepOf"}}">
+<a class="skip" href="#main">{{text "SkipLink"}}</a>
+<main id="main" class="solo-main" tabindex="-1">
+  <a class="brand" href="/">{{template "mark"}}<span>Understudy</span></a>
+  <div class="solo-card">
+{{template "content" .}}
+  </div>
 </main>
 </body>
+{{- end}}
 </html>

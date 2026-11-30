@@ -1,0 +1,296 @@
+{{define "content"}}{{$d := .Data}}
+<header class="l-header">
+  <div class="l-wrap l-header-inner">
+    <a class="brand" href="/about">{{template "mark"}}<span>Understudy</span></a>
+    <nav class="l-nav" aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#decides">Who decides</a>
+      <a href="#limits">Limits</a>
+    </nav>
+    <div class="l-header-actions">
+      {{if $d.SignedIn}}<a class="l-link" href="/">Your Sprites</a>{{else}}<a class="l-link" href="{{text "GitHubURL"}}">GitHub</a>{{end}}
+      <a class="l-btn is-small" href="/demo">See it live</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <section class="l-hero l-wrap" aria-labelledby="l-title">
+    <p class="l-pill">{{template "mark"}}<span>A personal agent for Fly.io Sprites · Built for Hacksgiving 2026</span></p>
+    <h1 id="l-title">When your Sprite freezes, your work moves to a standby.</h1>
+    <p class="l-sub">Understudy saves your Sprite to Box every 30 seconds and keeps a standby asleep.</p>
+    <div class="l-actions">
+      <a class="l-btn" href="/demo">See it live</a>
+      <a class="l-btn is-ghost" href="{{text "GitHubURL"}}">{{template "icon-code"}}GitHub</a>
+    </div>
+
+    <div class="l-stage">
+      <div class="l-panel is-mist">
+        <div class="l-handoff-art" aria-hidden="true">
+          <span class="lh lh-1"><em class="lh-name-lead">mason</em><i class="lh-lead"></i><i class="lh-stop"></i><i class="lh-standby"></i><em class="lh-name-standby">mason-understudy</em></span>
+          <span class="lh lh-2"><i class="lh-lead"></i><i class="lh-standby"></i></span>
+          <span class="lh lh-3"><i class="lh-lead"></i><i class="lh-standby"></i></span>
+        </div>
+        <div class="l-pushes" role="img" aria-label="Two phone notifications from Understudy: mason stopped answering, then you're on mason-understudy.">
+          <div class="l-push">
+            <span class="l-push-icon is-red" aria-hidden="true"></span>
+            <div><strong>mason stopped answering</strong><small>Moving you to mason-understudy</small></div>
+            <time>14:02</time>
+          </div>
+          <div class="l-push">
+            <span class="l-push-icon is-calm" aria-hidden="true"></span>
+            <div><strong>You're on mason-understudy.</strong><small>Files from 14:02:11, 8 s before mason froze</small></div>
+            <time>14:04</time>
+          </div>
+        </div>
+      </div>
+
+      <div class="l-panel is-sky">
+        <div class="l-app" role="img" aria-label="The Understudy board: mason is stepping in, cedar is busy, atlas is protected.">
+          <div class="l-app-top">
+            {{template "mark"}}<strong>Your Sprites</strong><span class="l-app-live"><i></i>Live</span>
+          </div>
+          <div class="l-app-row is-red">
+            <span class="l-app-mark"><i></i></span>
+            <div>
+              <p class="l-app-name">mason <span class="l-tag is-red">Stepping in</span></p>
+              <p class="l-app-status">Moving you to mason-understudy: restoring files.</p>
+              <span class="l-app-meter"><i></i></span>
+            </div>
+          </div>
+          <div class="l-app-row is-amber">
+            <span class="l-app-mark"><i></i></span>
+            <div>
+              <p class="l-app-name">cedar <span class="l-tag is-amber">Busy</span></p>
+              <p class="l-app-status">cedar is busy, but it's answering. Not moving anything.</p>
+            </div>
+          </div>
+          <div class="l-app-row is-calm">
+            <span class="l-app-mark"><i></i></span>
+            <div>
+              <p class="l-app-name">atlas <span class="l-tag is-calm">Protected</span></p>
+              <p class="l-app-status">atlas: saved 12 s ago · standby asleep.</p>
+            </div>
+          </div>
+        </div>
+        <div class="l-chip" aria-hidden="true"><span>Last save before the freeze</span><strong>8 s</strong></div>
+      </div>
+    </div>
+
+    <div class="l-live">
+      <p class="l-live-label"><span class="live-dot" aria-hidden="true"></span>Live right now</p>
+      {{if $d.Demo}}
+      <ul class="l-live-list">
+        {{- range $d.Demo}}
+        <li class="tone-{{.Tone}}"><strong>{{.Name}}</strong><span class="badge">{{.Badge}}</span></li>
+        {{- end}}
+      </ul>
+      {{else}}<p class="l-live-none">{{text "DemoEmpty"}}</p>{{end}}
+      <a class="l-link is-strong" href="/demo">Open the live board</a>
+    </div>
+  </section>
+
+  <section id="problem" class="l-section l-wrap" aria-labelledby="problem-title">
+    <div class="l-head">
+      <div>
+        <p class="l-pill">{{template "mark"}}<span>The problem</span></p>
+        <h2 id="problem-title">A frozen Sprite takes your way back down with it.</h2>
+      </div>
+      <p>Three threads from the Fly.io community forum.</p>
+    </div>
+    <div class="l-quotes" data-reveal="stagger">
+      <figure class="l-quote">
+        <blockquote><p>I also cannot create a new checkpoint</p></blockquote>
+        <figcaption><span>community.fly.io</span><a href="https://community.fly.io/t/sprites-becoming-non-responsive-after-usage/27137">Sprites becoming non-responsive after usage</a></figcaption>
+      </figure>
+      <figure class="l-quote">
+        <blockquote><p>Cannot self-recover: restore hangs, exec hangs, proxy hangs.</p></blockquote>
+        <figcaption><span>community.fly.io</span><a href="https://community.fly.io/t/unreachable-sprite-hangs-indefinitely/27876">Unreachable Sprite hangs indefinitely</a></figcaption>
+      </figure>
+      <figure class="l-quote">
+        <blockquote><p>This happens quite often btw</p></blockquote>
+        <figcaption><span>community.fly.io</span><a href="https://community.fly.io/t/sprite-with-actual-work-unresponsive-even-checkpoints/28387">Sprite with actual work unresponsive, even checkpoints</a></figcaption>
+      </figure>
+    </div>
+    <p class="l-verdict"><span class="l-verdict-rail" aria-hidden="true"><i></i><b></b></span>Checkpoints live inside the Sprite, so they freeze with it.</p>
+  </section>
+
+  <section id="how" class="l-section l-wrap" aria-labelledby="how-title">
+    <div class="l-head">
+      <div>
+        <p class="l-pill">{{template "mark"}}<span>How it works</span></p>
+        <h2 id="how-title">Watch, save, detect, decide, step in.</h2>
+      </div>
+      <p>Your files live outside the Sprite, in Box, and a standby waits asleep. When the Sprite stops answering, the standby takes over.</p>
+    </div>
+    <div class="l-how" data-stepper>
+      <ol class="l-how-list">
+        <li><button type="button" class="l-how-step" aria-pressed="true" aria-controls="how-1"><span class="l-num">01</span><span><strong>Watch</strong><small>A small helper on your Sprite sends a heartbeat every 10 s.</small></span></button></li>
+        <li><button type="button" class="l-how-step" aria-pressed="false" aria-controls="how-2"><span class="l-num">02</span><span><strong>Save every 30 s to Box</strong><small>Only changed files, compressed, each one checksummed.</small></span></button></li>
+        <li><button type="button" class="l-how-step" aria-pressed="false" aria-controls="how-3"><span class="l-num">03</span><span><strong>Detect</strong><small>Heartbeat, a disk-write probe inside, exec probes from outside.</small></span></button></li>
+        <li><button type="button" class="l-how-step" aria-pressed="false" aria-controls="how-4"><span class="l-num">04</span><span><strong>Decide</strong><small>Jev says frozen or busy. Hard vetoes in code can always say no.</small></span></button></li>
+        <li><button type="button" class="l-how-step" aria-pressed="false" aria-controls="how-5"><span class="l-num">05</span><span><strong>Step in</strong><small>Files, packages, services and your Claude session move to the standby. Your phone buzzes.</small></span></button></li>
+      </ol>
+      <div class="l-how-art">
+        <div class="l-how-detail is-active" id="how-1"><strong>10 s</strong><span>between heartbeats while the Sprite is awake</span><em>A sleeping Sprite stays asleep. Nothing wakes it to check.</em></div>
+        <div class="l-how-detail" id="how-2"><strong>30 s</strong><span>between saves to Box</span><em>Box keeps the files when the Sprite and its checkpoints can't.</em></div>
+        <div class="l-how-detail" id="how-3"><strong>3 signals</strong><span>heartbeat age, disk-write time, exec answers</span><em>A late heartbeat alone never moves anything.</em></div>
+        <div class="l-how-detail" id="how-4"><strong>2 probes</strong><span>must fail, 15 s apart, before code lets anything move</span><em>Any exec answer in the last 20 s vetoes the move.</em></div>
+        <div class="l-how-detail" id="how-5"><strong>99 s</strong><span>end to end on the first live run</span><em>The frozen Sprite is left as it was, for Fly support.</em></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="stepin" class="l-section l-wrap" aria-labelledby="run-title">
+    <div class="l-run">
+      <div class="l-run-copy">
+        <p class="l-pill">{{template "mark"}}<span>A step-in, live</span></p>
+        <h2 id="run-title">Twelve steps, one minute and a half.</h2>
+        <p>The first live step-in, on 30 November 2026, as the twelve steps of the step-in screen.</p>
+        <dl class="l-stats">
+          <div><dt>Steps done</dt><dd>12</dd></div>
+          <div><dt>Files restored, all checksums match</dt><dd>202</dd></div>
+          <div><dt>End to end</dt><dd>99 s</dd></div>
+        </dl>
+      </div>
+      <div class="l-run-card" data-run>
+        <div class="l-run-head">
+          <span class="stepin-rail" aria-hidden="true"><span class="rail-lead"></span><span class="rail-stop"></span><span class="rail-standby"></span></span>
+          <h3>Moving mason to mason-understudy</h3>
+          <p class="l-run-count"><span data-run-count>Step 12 of 12</span><span class="l-run-clock" data-run-clock>99 s</span></p>
+        </div>
+        <ol class="l-run-steps">
+          <li data-status="done">Confirmed mason is frozen</li>
+          <li data-status="done">Tried a last checkpoint of mason</li>
+          <li data-status="done">Woke mason-understudy</li>
+          <li data-status="done">Restored files: 202 files, all checksums match</li>
+          <li data-status="done">Installed packages added since the standby was built</li>
+          <li data-status="done">Recreated services</li>
+          <li data-status="done">Restored Claude Code and Codex sessions</li>
+          <li data-status="done">Checkpointed mason-understudy</li>
+          <li data-status="done">Started rebuilding skipped folders in the background</li>
+          <li data-status="done">Sent the notification to your phone</li>
+          <li data-status="done">Drafted the report for Fly support</li>
+          <li data-status="done">Watching mason-understudy, with a new standby</li>
+        </ol>
+        <p class="l-run-done">You're on mason-understudy.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="decides" class="l-section l-wrap" aria-labelledby="decides-title">
+    <div class="l-head is-center">
+      <p class="l-pill">{{template "mark"}}<span>Who decides what</span></p>
+      <h2 id="decides-title">A model judges. Code holds the keys.</h2>
+      <p>Jev only answers one question. Everything that moves your work is plain code with hard limits.</p>
+    </div>
+    <ol class="l-roles" data-reveal="rail">
+      <li class="l-role">
+        <span class="l-role-who">Code</span>
+        <h3>Measures</h3>
+        <p>Heartbeat age, disk-write time, exec probe answers. Numbers, not opinions.</p>
+      </li>
+      <li class="l-role is-jev">
+        <span class="l-role-who">Jev, on TypeSafe</span>
+        <h3>Judges frozen or busy</h3>
+        <p>A long build looks a lot like a hang. Jev tells them apart, with a probability.</p>
+      </li>
+      <li class="l-role">
+        <span class="l-role-who">Code</span>
+        <h3>Acts only past thresholds</h3>
+        <p>Two failed probes, 15 s apart. Any exec answer in the last 20 s is a veto.</p>
+      </li>
+      <li class="l-role is-you">
+        <span class="l-role-who">You, with Ollama</span>
+        <h3>Send the report</h3>
+        <p>Ollama Cloud drafts it for Fly support. Nothing posts until you press Post.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section id="built" class="l-section l-wrap" aria-labelledby="built-title">
+    <div class="l-head">
+      <div>
+        <p class="l-pill">{{template "mark"}}<span>Built on</span></p>
+        <h2 id="built-title">Sprites underneath, four connectors around it.</h2>
+      </div>
+      <p>Every outside call goes through the Sprites connector gateway, so no Sprite holds a third-party key.</p>
+    </div>
+    <div class="l-built">
+      <div class="l-sprites">
+        <h3>Fly.io Sprites</h3>
+        <ul class="l-features">
+          <li><strong>Services</strong><span>keep the helper running</span></li>
+          <li><strong>Tasks API</strong><span>keeps the keeper awake only while it works</span></li>
+          <li><strong>exec</strong><span>probes from outside, and restore commands</span></li>
+          <li><strong>Filesystem API</strong><span>writes restored files onto the standby</span></li>
+          <li><strong>Checkpoints</strong><span>a last try on the old Sprite, a fresh one on the new</span></li>
+          <li><strong>Labels</strong><span>mark which Sprites are watched</span></li>
+          <li><strong>Connector gateway</strong><span>carries every third-party call</span></li>
+        </ul>
+      </div>
+      <ul class="l-connectors">
+        <li><span class="l-tile">B</span><div><strong>Box</strong><span>Holds the saves and the keeper's own backups</span></div></li>
+        <li><span class="l-tile">T</span><div><strong>TypeSafe</strong><span>Runs Jev, the frozen-or-busy judge</span></div></li>
+        <li><span class="l-tile">O</span><div><strong>Ollama Cloud</strong><span>Drafts the incident report for Fly support</span></div></li>
+        <li><span class="l-tile">P</span><div><strong>Pushover</strong><span>Buzzes your phone when something moves</span></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="safe" class="l-section l-wrap" aria-labelledby="safe-title">
+    <div class="l-safe">
+      <div class="l-safe-copy">
+        <p class="l-pill">{{template "mark"}}<span>Safe by default</span></p>
+        <h2 id="safe-title">Three things it will never do.</h2>
+      </div>
+      <ul class="l-ledger">
+        <li>
+          <span class="l-never">Never</span>
+          <div><strong>Copies your login keys</strong><span>A secret scanner skips credential files like <code>~/.claude/.credentials.json</code> and redacts keys from transcripts.</span></div>
+        </li>
+        <li>
+          <span class="l-never">Never</span>
+          <div><strong>Deletes your Sprites</strong><span>The frozen Sprite is left as it was, so Fly support can look at it. You delete it yourself.</span></div>
+        </li>
+        <li>
+          <span class="l-never">Never</span>
+          <div><strong>Puts a third-party key in a Sprite</strong><span>Box, TypeSafe, Ollama and Pushover are reached through the connector gateway.</span></div>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="limits" class="l-section l-wrap" aria-labelledby="limits-title">
+    <div class="l-limits">
+      <div class="l-limits-head">
+        <h2 id="limits-title">Honest limits</h2>
+        <p>What a step-in can't carry over.</p>
+      </div>
+      <ul class="l-limit-list">
+        <li><strong>The last 30 seconds or so of edits can be lost.</strong><span>Anything written after the last save stays on the frozen Sprite.</span></li>
+        <li><strong>Processes and memory don't move.</strong><span>Services start fresh on the standby. Sprite checkpoints don't carry these either.</span></li>
+        <li><strong>You sign in to Claude once on the new Sprite.</strong><span>Your conversation comes back with <code>claude --resume</code>. Login keys never travel.</span></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="l-footer">
+  <div class="l-wrap l-footer-inner">
+    <div>
+      <a class="brand" href="/about">{{template "mark"}}<span>Understudy</span></a>
+      <p>A standby for your Fly.io Sprites.</p>
+    </div>
+    <nav class="l-footer-links" aria-label="Footer">
+      <a href="{{text "GitHubURL"}}">GitHub</a>
+      <a href="/demo">Live demo</a>
+      <a href="{{text "GitHubURL"}}/blob/main/LICENSE">MIT License</a>
+    </nav>
+  </div>
+  <div class="l-wrap l-footer-base">
+    <span>Open source under the MIT License.</span>
+    <span>Built for Fly.io Hacksgiving 2026.</span>
+  </div>
+</footer>
+{{end}}

@@ -1,9 +1,16 @@
 {{define "content"}}{{$d := .Data}}
 <div class="board" data-board data-events="/api/v1/events"{{if $d.Loading}} data-loading{{end}}{{if $d.Error}} data-retry{{end}}>
   <section class="hero" data-field="hero" aria-labelledby="hero-title"{{if not $d.Empty}} hidden{{end}}>
-    <h1 id="hero-title">{{text "HeroTitle"}}</h1>
-    <p class="lede">{{text "HeroBody"}}</p>
-    {{template "watchbutton" (watchButton $d.WatchBlocked "watch-blocked-hero")}}
+    <div class="hero-copy">
+      <h1 id="hero-title">{{text "HeroTitle"}}</h1>
+      <p class="lede">{{text "HeroBody"}}</p>
+      {{template "watchbutton" (watchButton $d.WatchBlocked "watch-blocked-hero")}}
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <span class="handoff"><span class="h-lead"></span><span class="h-stop"></span><span class="h-standby"></span></span>
+      <span class="handoff is-faint"><span class="h-lead"></span><span class="h-standby"></span></span>
+      <span class="handoff is-faint"><span class="h-lead"></span><span class="h-standby"></span></span>
+    </div>
     <p class="empty">{{text "BoardEmpty"}}</p>
   </section>
 

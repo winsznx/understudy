@@ -48,7 +48,7 @@ func parsePages(fsys fs.FS, funcs template.FuncMap) (map[string]*template.Templa
 		}
 		pages[strings.TrimSuffix(name, ".html")] = t
 	}
-	for _, want := range []string{"board", "demo", "detail", "incident", "rehearsal", "setup", "settings", "signin", "message"} {
+	for _, want := range []string{"board", "demo", "detail", "incident", "rehearsal", "setup", "settings", "signin", "message", "landing"} {
 		if pages[want] == nil {
 			return nil, fmt.Errorf("web: template %s.html is missing", want)
 		}
@@ -85,7 +85,9 @@ type layout struct {
 	CSRF string
 	Nav  string
 	Demo bool
-	Data any
+	// Landing switches to the public landing page's own chrome.
+	Landing bool
+	Data    any
 }
 
 func (s *server) renderPage(w http.ResponseWriter, r *http.Request, status int, name string, l layout) {
